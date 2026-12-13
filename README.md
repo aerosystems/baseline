@@ -11,6 +11,7 @@ guides for the teacher and lab reports for the students.
 |------------------------|--------------------------------------------------------------------------------------------|
 | `content/uk/<course>/` | lectures, labs and self-study topics — the source of both the site and the guides          |
 | `public/labs/`         | generated teaching guides (.docx), one set per group                                       |
+| `public/packages/`     | printed packages for the cycle commission (.docx), one per group                           |
 | `reports/`             | student reports and the .docx built from them — see [reports/README.md](reports/README.md) |
 | `scripts/`             | .docx generation and verification of the code examples                                     |
 | `data/`                | curricula, formatting samples, the report title page                                       |
@@ -19,6 +20,7 @@ guides for the teacher and lab reports for the students.
 npm run dev               # run the site locally
 npm run build             # type-check and build the site
 npm run generate:labs     # teaching guides (.docx) from content/
+npm run generate:package -- 01-operating-systems pz-24   # lab package of one group
 npm run verify:examples   # build and run every code example in the materials
 npm run build:report -- reports/<path>/report.md   # build one student report
 ```

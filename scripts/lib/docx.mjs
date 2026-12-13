@@ -15,8 +15,11 @@ import { tmpdir } from 'os';
 
 // Pandoc reader and writer options shared by every conversion.
 // Highlighting is off: printed documents show code in plain black.
+// raw_tex is off: a Windows path outside backticks (C:\Users\report.txt,
+// OS_LAB\bin) was read as TeX commands and every part after a backslash
+// silently vanished; raw blocks go through {=openxml}, never TeX.
 export const PANDOC_ARGS = [
-  '--from=markdown+yaml_metadata_block+pipe_tables+fenced_code_blocks+task_lists+raw_attribute',
+  '--from=markdown+yaml_metadata_block+pipe_tables+fenced_code_blocks+task_lists+raw_attribute-raw_tex',
   '--to=docx',
   '--wrap=none',
   '--standalone',

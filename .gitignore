@@ -26,3 +26,6 @@ _control-test.md
 
 CLAUDE.md
 .claude/
+
+# macOS
+.DS_Store

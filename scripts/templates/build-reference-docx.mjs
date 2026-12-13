@@ -17,7 +17,7 @@
  *   lists     see LIST_GEOMETRY in scripts/generate-docx.js — Pandoc builds its
  *             own numbering definitions, so list geometry is patched afterwards
  *
- * Usage: node scripts/templates/build-reference-docx.mjs
+ * Usage: node scripts/templates/build-reference-docx.mjs [lab|report|package ...]
  */
 
 import { spawnSync } from 'child_process';
@@ -70,6 +70,23 @@ const PROFILES = {
     tableCaption: { before: BLANK_LINE, after: 0, jc: 'left', ind: '<w:ind w:left="2127" w:hanging="1560"/>' },
     tableHeaderBold: false,
     pageNumbers: true
+  },
+  // package — the printed package of one group (data/ samples of the
+  //           "Пакет лабораторних робіт" kind): the layout of the lab guides,
+  //           but bound, so a 3 cm left margin, line 1.5 as in the sample, and
+  //           numbered pages — the number top centre on every page but the
+  //           title page
+  package: {
+    output: 'package-template.docx',
+    line: 360,
+    margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
+    indent: 709,
+    heading: { before: 240, after: 120 },
+    figure: { before: 160, between: 60, caption: 60, after: 160 },
+    tableCaption: { before: 160, after: 60, jc: 'center', ind: '<w:ind w:firstLine="0"/>' },
+    tableHeaderBold: true,
+    pageNumbers: true,
+    pageNumberAlign: 'center'
   }
 };
 
@@ -245,11 +262,12 @@ const HEADER_NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
   'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-const HEADERS = {
+// The number sits in the top right corner (report) or top centre (package)
+const HEADERS = (align = 'right') => ({
   'header-page.xml': {
     id: 'rIdHeaderPage',
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${HEADER_NS}>` +
-      '<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="right"/></w:pPr>' +
+      `<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="${align}"/></w:pPr>` +
       '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
       '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
       '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
@@ -261,19 +279,19 @@ const HEADERS = {
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${HEADER_NS}>` +
       '<w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr></w:p></w:hdr>'
   }
-};
+});
 
 const HEADER_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml';
 const HEADER_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header';
 
 /** Writes the page-number headers into an unpacked reference document */
-function addHeaders(docx) {
+function addHeaders(docx, align) {
   const typesPath = join(docx, '[Content_Types].xml');
   const relsPath = join(docx, 'word', '_rels', 'document.xml.rels');
   let types = readFileSync(typesPath, 'utf8');
   let rels = readFileSync(relsPath, 'utf8');
 
-  for (const [file, { id, xml }] of Object.entries(HEADERS)) {
+  for (const [file, { id, xml }] of Object.entries(HEADERS(align))) {
     writeFileSync(join(docx, 'word', file), xml);
     if (!types.includes(`/word/${file}`)) {
       types = types.replace('</Types>', `<Override PartName="/word/${file}" ContentType="${HEADER_TYPE}"/></Types>`);
@@ -333,13 +351,15 @@ function buildTemplate(profile) {
     writeFileSync(stylesPath, patchStyles(readFileSync(stylesPath, 'utf8')));
 
     const docPath = join(work, 'docx', 'word', 'document.xml');
+    // Pandoc 2.9 ships a reference document whose section is an empty
+    // <w:sectPr/>; Pandoc 3 writes it out in full
     const document = readFileSync(docPath, 'utf8').replace(
-      /<w:sectPr[\s\S]*?<\/w:sectPr>/,
+      /<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/,
       sectPr(profile)
     );
     writeFileSync(docPath, document);
 
-    if (profile.pageNumbers) addHeaders(join(work, 'docx'));
+    if (profile.pageNumbers) addHeaders(join(work, 'docx'), profile.pageNumberAlign);
 
     // A .docx is a zip, and a zip stores the modification time of every entry.
     // Without freezing them a rebuild of an unchanged template differs byte for
@@ -362,6 +382,13 @@ function buildTemplate(profile) {
   }
 }
 
-for (const profile of Object.values(PROFILES)) {
-  buildTemplate(profile);
+// Every template by default; `node build-reference-docx.mjs package` rebuilds
+// only the named ones, so adding a template does not rewrite the others
+const requested = process.argv.slice(2);
+for (const unknown of requested.filter(name => !PROFILES[name])) {
+  console.error(`[error] unknown template "${unknown}"; known: ${Object.keys(PROFILES).join(', ')}`);
+  process.exit(1);
+}
+for (const [name, profile] of Object.entries(PROFILES)) {
+  if (!requested.length || requested.includes(name)) buildTemplate(profile);
 }
