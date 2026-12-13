@@ -87,6 +87,20 @@ const PROFILES = {
     tableHeaderBold: true,
     pageNumbers: true,
     pageNumberAlign: 'center'
+  },
+  // nmk — конспект лекцій and пакет СРС of a group (data/nmk/example/): the
+  //       bound page of the package, but single spacing as in those samples
+  nmk: {
+    output: 'nmk-template.docx',
+    line: 240,
+    margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
+    indent: 709,
+    heading: { before: 240, after: 120 },
+    figure: { before: 120, between: 60, caption: 60, after: 120 },
+    tableCaption: { before: 120, after: 60, jc: 'center', ind: '<w:ind w:firstLine="0"/>' },
+    tableHeaderBold: true,
+    pageNumbers: true,
+    pageNumberAlign: 'center'
   }
 };
 

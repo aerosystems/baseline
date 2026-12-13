@@ -4,7 +4,7 @@
  * робіт", the document the cycle commission approves and keeps, in the layout
  * of the samples of earlier years (title page, its reverse with the author and
  * the minutes of the commission, the list of works with pages, the safety
- * instruction, the works themselves, the literature).
+ * instruction, the works themselves with their criteria, the literature).
  *
  * The text of every work is its .md in content/ unchanged: the same source
  * the site and the single guides in public/labs/ are built from. The package
@@ -90,35 +90,60 @@ function labsOf(courseDir, programId) {
   return labs.sort((a, b) => a.number - b.number);
 }
 
+// Sections of a work the single guide has and the package does not: the
+// worked example (the package follows the samples, which give the task and
+// its course, not a solved one — variant Б of data/nmk/План_НМК_ОС.md)
+const PACKAGE_SKIPPED = /^(Приклад виконання)\s*$/;
+
+// Section names of the samples for the ones the guides name otherwise
+const PACKAGE_HEADINGS = {
+  'Порядок виконання роботи': 'Хід роботи',
+  'Контрольні запитання': 'Питання для самоконтролю'
+};
+
+/** The work without its site-only and guide-only sections, headings renamed */
+function packageText(body) {
+  const out = [];
+  let skipping = false;
+  let fence = false;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const heading = !fence && line.match(/^## (.+?)\s*$/);
+    if (heading) {
+      skipping = PACKAGE_SKIPPED.test(heading[1]);
+      if (!skipping && PACKAGE_HEADINGS[heading[1]]) {
+        out.push(`## ${PACKAGE_HEADINGS[heading[1]]}`);
+        continue;
+      }
+    }
+    if (!skipping) out.push(line);
+  }
+  return out.join('\n');
+}
+
 /**
  * The body of one work: its .md without the frontmatter, the hours of this
- * group, and without its last sections — the grading criteria (the package
- * has them once, in its part II) and the cheat sheet (the site's only). The
- * topic goes first, the criteria and literature lines last, as in the samples.
+ * group, and without its last sections — the grading line of the site and the
+ * cheat sheet. The topic goes first, as the programme words it; the criteria
+ * and literature lines last, as in the samples.
  */
-function labSection(lab, literature) {
-  const { data, body } = parseFrontmatter(readFileSync(lab.path, 'utf8'));
+function labSection(lab, title, criteria, literature) {
+  const { body } = parseFrontmatter(readFileSync(lab.path, 'utf8'));
   const cut = body.search(/^## Критерії оцінювання\s*$/m);
   if (cut === -1) throw new Error(`${lab.key}: no "## Критерії оцінювання" section to replace`);
 
-  const text = body.slice(0, cut).trimEnd()
+  const text = packageText(body.slice(0, cut).trimEnd())
     .replace(/^\*\*Тривалість:\*\*.*$/m, `**Тривалість:** ${academicHours(lab.hours)}.`);
 
   if (!literature) throw new Error(`lab ${lab.number}: no literature in the package config`);
 
   return [
     `# ЛАБОРАТОРНЕ ЗАНЯТТЯ № ${lab.number}`,
-    `**Тема:** ${data.title}`,
+    `**Тема:** ${title}`,
     text,
-    '**Критерії оцінювання:** роботу оцінюють за критеріями розділу ІІ цього пакета.',
+    `**Критерії оцінювання:** ${criteria}`,
     `**Література:** ${literature}.`
   ].join('\n\n');
-}
-
-/** Part II: the grading criteria of the course, once for all works */
-function gradingSection(courseDir) {
-  const { body } = parseFrontmatter(readFileSync(join(CONTENT_DIR, courseDir, '_grading.md'), 'utf8'));
-  return `# ІІ КРИТЕРІЇ ОЦІНЮВАННЯ ЛАБОРАТОРНИХ РОБІТ\n\n${body.trim()}`;
 }
 
 /** Part I: the safety instruction for the room the works are done in */
@@ -130,7 +155,7 @@ function safetySection(config) {
     `Інструкція з охорони праці для здобувачів освіти під час виконання лабораторних робіт ` +
     `з навчальної дисципліни «${config.discipline}» у ${config.safety.room}`;
 
-  return '# І ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ\n' +
+  return '# ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ\n' +
     raw(approvalBlock(config.safety, config.year) +
       paragraph([[title, { bold: true }]], { align: 'center', after: 240, line: 360 })) +
     '\n' + template.trim();
@@ -150,13 +175,19 @@ function build(courseDir, programId) {
   const labs = labsOf(courseDir, programId);
   if (!labs.length) throw new Error(`no lab works for "${programId}" in _programs.json`);
 
+  // The title of a work as its programme words it (section 6), the .md title
+  // when the programme has no such work
+  const themesPath = join(PACKAGES_DIR, `${courseDir}.themes.json`);
+  const programmeLabs = existsSync(themesPath)
+    ? JSON.parse(readFileSync(themesPath, 'utf8')).programs[programId]?.lab ?? {}
+    : {};
+  const titleOf = lab => programmeLabs[String(lab.number)]?.title
+    ?? parseFrontmatter(readFileSync(lab.path, 'utf8')).data.title;
+  if (!config.labCriteria) throw new Error(`no labCriteria in ${courseDir}.json`);
+
   const entries = [
-    { title: 'Інструкція з охорони праці', marker: 'І ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ' },
-    { title: 'Критерії оцінювання лабораторних робіт', marker: 'ІІ КРИТЕРІЇ ОЦІНЮВАННЯ' },
-    ...labs.map(lab => {
-      const { data } = parseFrontmatter(readFileSync(lab.path, 'utf8'));
-      return { number: `№ ${lab.number}`, title: data.title, marker: `ЛАБОРАТОРНЕ ЗАНЯТТЯ № ${lab.number}` };
-    }),
+    { title: 'Інструкція з охорони праці', marker: 'ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ' },
+    ...labs.map(lab => ({ number: `№ ${lab.number}`, title: titleOf(lab), marker: `ЛАБОРАТОРНЕ ЗАНЯТТЯ № ${lab.number}` })),
     { title: 'Рекомендована література', marker: 'РЕКОМЕНДОВАНА ЛІТЕРАТУРА' }
   ];
 
@@ -164,12 +195,11 @@ function build(courseDir, programId) {
     raw(
       titlePage(config, program, 'ПАКЕТ ЛАБОРАТОРНИХ РОБІТ') + PAGE_BREAK +
       reversePage(config, program, 'Пакет лабораторних робіт') + PAGE_BREAK +
-      contentsPage('Перелік лабораторних робіт', ['Робота', 'Тема', 'Сторінка'], withPages) + PAGE_BREAK
+      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'Сторінка'], withPages) + PAGE_BREAK
     ),
     safetySection(config),
-    raw(PAGE_BREAK),
-    gradingSection(courseDir),
-    ...labs.flatMap(lab => [raw(PAGE_BREAK), labSection(lab, program.labLiterature[String(lab.number)])]),
+    ...labs.flatMap(lab => [raw(PAGE_BREAK),
+      labSection(lab, titleOf(lab), config.labCriteria, config.labLiterature[lab.key])]),
     raw(PAGE_BREAK),
     literatureSection(config)
   ].join('\n\n');

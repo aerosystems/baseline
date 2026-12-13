@@ -44,14 +44,15 @@ function Quoted(quoted)
   return inlines
 end
 
---- "Таблиця 1 — Відповідність команд" → centred caption above the table
+--- "Таблиця 1 — Відповідність команд" (or "Таблиця 3.1 – …" in the НМК
+--- documents, numbered by lecture) → centred caption above the table
 function Para(para)
   local text = pandoc.utils.stringify(para)
   local style
 
-  if text:match('^Таблиця%s+%d+%s*[—–-]') then
+  if text:match('^Таблиця%s+%d+[%.%d]*%s*[—–-]') then
     style = 'TableCaption'
-  elseif text:match('^Рисунок%s+%d+%s*[—–-]') then
+  elseif text:match('^Рисунок%s+%d+[%.%d]*%s*[—–-]') then
     style = 'ImageCaption'
   else
     return nil

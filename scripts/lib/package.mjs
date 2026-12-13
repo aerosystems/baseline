@@ -137,7 +137,7 @@ export function reversePage(config, program, subjectPhrase) {
  */
 export function contentsPage(title, headers, entries) {
   const cellText = (text, { bold = false, align = 'left' } = {}) =>
-    paragraph([[text, { bold }]], { line: 276, after: 60, align });
+    paragraph([[text, { bold }]], { line: 240, after: 20, align });
   const row = (number, text, page, bold = false) => [
     cellText(number, { bold }),
     cellText(text, { bold, align: bold ? 'center' : 'left' }),
