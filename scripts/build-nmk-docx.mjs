@@ -122,9 +122,18 @@ const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, 
 // character Courier New has: ▶ ◀ as ► ◄ (U+25BA, U+25C4), the rest as ASCII
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
 const CODE_GLYPHS = { '▶': '►', '◀': '◄', '✅': '+', '✔': '+', '❌': 'x', '✖': 'x', '⚠': '!', '📁': '#', '📂': '#' };
+// Other characters neither Courier New nor its metric twin Liberation Mono
+// has: they came from a fallback font of another width and broke the frames
+const CODE_SYMBOLS = { '✓': '+', '✗': 'x', '▣': '■', '▢': '□', '⊞': '+', '␣': '_', '⋮': ':' };
+const CIRCLED = /[\u2460-\u2468]/gu;
+const SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
 const codeGlyphs = code => code
   .replace(/[\u{FE0F}\u{200D}]/gu, '')
-  .replace(/\p{Extended_Pictographic}/gu, glyph => CODE_GLYPHS[glyph] ?? '*');
+  .replace(/\p{Extended_Pictographic}/gu, glyph => CODE_GLYPHS[glyph] ?? '*')
+  .replace(/[✓✗▣▢⊞␣⋮]/gu, glyph => CODE_SYMBOLS[glyph])
+  .replace(CIRCLED, glyph => String(glyph.codePointAt(0) - 0x245f))
+  // 2²⁰ → 2^20: the superscripts of a power as one exponent
+  .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/gu, run => '^' + [...run].map(c => SUPERSCRIPT[c]).join(''));
 function withoutEmoji(text) {
   return text.split(/(^```[\s\S]*?^```[ \t]*$)/m)
     .map((part, i) => i % 2 ? codeGlyphs(part) : part.replace(EMOJI, ''))
@@ -165,8 +174,11 @@ function tasksOf(body) {
   return withoutEmoji(section.text.trim());
 }
 
+/** A typed apostrophe in a word («комп'ютер») as the typographic one of the text */
+const apostrophes = text => text.replace(/(\p{L})'(\p{L})/gu, '$1’$2');
+
 /** A topic title as printed: straight quotes of the programme become «ялинки» */
-const printedTitle = title => title.replace(/"([^"]+)"/g, '«$1»').replace(/'/g, '’');
+const printedTitle = title => apostrophes(title.replace(/"([^"]+)"/g, '«$1»'));
 
 /**
  * A label line of a unit («• Мета: …», «• План проведення лекції:») as its own
@@ -180,14 +192,15 @@ const centredHeading = text => raw(paragraph([[text, { bold: true, underline: tr
   { align: 'center', before: 0, after: 120, keepNext: true, pageBreakBefore: true }));
 
 /**
- * The questions for self-control, numbered as a list is, with the last one
- * kept with the source line after it: the source never stands alone at the
- * top of a page
+ * A numbered list of the unit — the plan, the questions for self-control —
+ * left-aligned (justified, a wrapped item stretched its spaces), its last item
+ * kept with the line after it: the source never stands alone at the top of a
+ * page
  */
-const questions = items => raw(items.map((item, i) => paragraph(`${i + 1}. ${item}`,
-  { align: 'both', indent: LAYOUT.list.left, hanging: LAYOUT.list.hanging, keepNext: i === items.length - 1 })).join(''));
+const questions = items => raw(items.map((item, i) => paragraph(`${i + 1}. ${apostrophes(item)}`,
+  { align: 'left', indent: LAYOUT.list.left, hanging: LAYOUT.list.hanging, keepNext: i === items.length - 1 })).join(''));
 
-const numbered = items => items.map((item, i) => `${i + 1}. ${item}`).join('\n');
+const numbered = items => items.map((item, i) => `${i + 1}. ${apostrophes(item)}`).join('\n');
 const references = literature => unbrokenRanges([].concat(literature ?? []).join('; '));
 
 // --- units -----------------------------------------------------------------
@@ -196,9 +209,9 @@ function lectureUnit(number, topic, lesson) {
   const { data, body } = parseFrontmatter(readFileSync(lesson.path, 'utf8'));
   return [
     `# Лекція ${number}. ${topic.title}`,
-    labelLine([['• ', {}], ['Мета:', { bold: true, underline: true }], [' ' + data.goal, { bold: true }]]),
+    labelLine([['• ', {}], ['Мета:', { bold: true, underline: true }], [' ' + apostrophes(data.goal), { bold: true }]]),
     labelLine([['• ', {}], ['План проведення лекції:', { bold: true, underline: true }]]),
-    numbered(data.plan),
+    questions(data.plan),
     lessonBody(lesson, data, body, number),
     labelLine([['• ', {}], ['Питання для самоконтролю:', { bold: true, underline: true }]]),
     questions(data.selfCheck),
@@ -216,7 +229,7 @@ function srsUnit(number, topic, lesson, lecture) {
   ];
   const recommendation = text =>
     labelLine([['• ', {}], ['Методичні рекомендації (вказівки) до самостійного вивчення:', { bold: true }], [' ' + text, {}]]);
-  const plan = [labelLine([['• ', {}], ['План:', { bold: true }]]), numbered(data.plan)];
+  const plan = [labelLine([['• ', {}], ['План:', { bold: true }]]), questions(data.plan)];
   const tail = [
     labelLine([['• ', {}], ['Завдання для самостійної роботи:', { bold: true, underline: true }]]),
     tasksOf(body),

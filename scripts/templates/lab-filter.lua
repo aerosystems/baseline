@@ -84,22 +84,49 @@ function Table(tbl)
     weight[column] = math.max(word + 1, math.min(total, 60))
   end
 
-  local sum_min, sum_weight = 0, 0
+  -- The floor of a column is real width: its longest word at the size of
+  -- table text (about 140 twips a character at 12 pt, bold header included)
+  -- plus the cell padding, as a share of the text width of the page
+  local TEXT_WIDTH, PER_CHAR, PADDING = 9354, 140, 260
+  local floor, sum_floor, sum_weight = {}, 0, 0
   for column = 1, count do
-    sum_min = sum_min + minimum[column]
+    floor[column] = (minimum[column] * PER_CHAR + PADDING) / TEXT_WIDTH
+    sum_floor = sum_floor + floor[column]
     sum_weight = sum_weight + weight[column]
   end
-  -- Shares of the width: the minimum where all minima fit, the rest by weight
-  for column = 1, count do
-    local share
-    if sum_min >= sum_weight then
-      share = minimum[column] / sum_min
-    else
-      share = weight[column] / sum_weight
-      local floor = minimum[column] / sum_weight
-      if share < floor then share = floor end
+  local share = {}
+  if sum_floor >= 1 then
+    -- Too many long words to fit anyway: shares by the floors
+    for column = 1, count do share[column] = floor[column] / sum_floor end
+  else
+    -- Every column its floor; what is left goes by weight, and a column whose
+    -- weighted share is under its floor keeps the floor
+    local fixed, free = {}, 1
+    local changed = true
+    while changed do
+      changed = false
+      local weights = 0
+      for column = 1, count do if not fixed[column] then weights = weights + weight[column] end end
+      for column = 1, count do
+        if not fixed[column] then
+          local wanted = free * weight[column] / weights
+          if wanted < floor[column] then
+            fixed[column] = true
+            share[column] = floor[column]
+            free = free - floor[column]
+            changed = true
+          end
+        end
+      end
     end
-    tbl.colspecs[column] = { tbl.colspecs[column][1], share }
+    local weights = 0
+    for column = 1, count do if not fixed[column] then weights = weights + weight[column] end end
+    for column = 1, count do
+      if not fixed[column] then share[column] = free * weight[column] / weights end
+    end
+  end
+  for column = 1, count do
+    tbl.colspecs[column] = { tbl.colspecs[column][1], share[column] }
   end
   return tbl
 end

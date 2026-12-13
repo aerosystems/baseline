@@ -328,7 +328,7 @@ export function limitFigureHeight(document, maxHeight) {
  * looks for it — because a table style is another thing those previewers skip.
  */
 // Listings up to this many lines are kept on one page
-const MAX_UNSPLIT_LISTING = 25;
+const MAX_UNSPLIT_LISTING = 45;
 
 function formatListings(document, { line, lineRule, width, borders, fill, cellMargins }) {
   // A table carries no spacing of its own, so the air above and below the frame
@@ -379,6 +379,29 @@ function formatListings(document, { line, lineRule, width, borders, fill, cellMa
 }
 
 /**
+ * A paragraph that ends with a colon introduces what follows — a listing, a
+ * table, a list — and keeps with it, or it stayed at the foot of a page with
+ * its listing on the next one
+ */
+function keepLeadIns(document) {
+  return document.replace(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, paragraph => {
+    if (!/w:val="(BodyText|FirstParagraph)"/.test(paragraph)) return paragraph;
+    const text = [...paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map(m => m[1]).join('').trim();
+    if (!text.endsWith(':') || /<w:keepNext\/>/.test(paragraph)) return paragraph;
+    return paragraph.replace(/<w:pPr>/, '<w:pPr><w:keepNext/>');
+  });
+}
+
+/**
+ * U+2011 (a hyphen that does not break «с.38-44») is a character few fonts
+ * have; Word has its own element for it, which every font prints
+ */
+function noBreakHyphens(document) {
+  return document.replace(/<w:t( [^>]*)?>([^<]*\u2011[^<]*)<\/w:t>/g, (match, attributes, text) =>
+    text.split('\u2011').map(part => `<w:t xml:space="preserve">${part}</w:t>`).join('<w:noBreakHyphen/>'));
+}
+
+/**
  * How a listing is set, read from the reference document so that it stays
  * defined in one place only — the style builder in
  * scripts/templates/build-reference-docx.mjs. The line spacing comes from the
@@ -421,7 +444,7 @@ export function applyReferenceFormatting(docxPath, { tableWidth, figureHeight, l
       .replace(/<w:tbl>[\s\S]*?<\/w:tblGrid>/g, grid => stretchTable(grid, tableWidth))
       .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, whole => formatTable(whole, table));
 
-    const formatted = formatListings(document, { ...listing, width: tableWidth });
+    const formatted = keepLeadIns(noBreakHyphens(formatListings(document, { ...listing, width: tableWidth })));
     writeFileSync(documentPath, figureHeight ? limitFigureHeight(formatted, figureHeight) : formatted);
 
     const numberingPath = join(work, 'word', 'numbering.xml');

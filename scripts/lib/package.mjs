@@ -182,7 +182,7 @@ export function literatureSection(config) {
   // line into gaps; the text goes in as it is, so no smart typography
   // Headings centred and bold as in the samples, whatever the heading styles
   // of the document are
-  const item = (text, i) => paragraph(`${i + 1}. ${text}`, { align: 'left', indent: 425, hanging: 425, after: 60 });
+  const item = (text, i) => paragraph(`${i + 1}. ${text}`, { align: 'left', indent: 425, hanging: 425, after: 20 });
   const heading = text => paragraph([[text, { bold: true }]], { align: 'center', before: 240, after: 120, keepNext: true });
   return raw(
     paragraph([['РЕКОМЕНДОВАНА ЛІТЕРАТУРА', { bold: true }]], { align: 'center', after: 240, pageBreakBefore: true, keepNext: true }) +

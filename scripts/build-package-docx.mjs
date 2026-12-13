@@ -142,7 +142,8 @@ function labSection(lab, title, criteria, literature) {
     `**Тема:** ${title}`,
     text,
     `**Критерії оцінювання:** ${criteria}`,
-    `**Література:** ${unbrokenRanges(literature)}.`
+    // left-aligned: long unbreakable ranges stretched a justified line
+    raw(paragraph([['Література:', { bold: true }], [` ${unbrokenRanges(literature)}.`, {}]], { align: 'left', firstLine: 709 }))
   ].join('\n\n');
 }
 
@@ -197,7 +198,7 @@ function build(courseDir, programId) {
     raw(
       titlePage(config, program, 'ПАКЕТ ЛАБОРАТОРНИХ РОБІТ') + PAGE_BREAK +
       reversePage(config, program, 'Пакет лабораторних робіт') + PAGE_BREAK +
-      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'сторінка'], withPages, { first: 2268 })
+      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'Сторінка'], withPages, { first: 2268 })
     ),
     safetySection(config),
     // Every lab heading and the literature start a page by their style
