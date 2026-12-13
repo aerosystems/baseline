@@ -109,7 +109,8 @@ selfCheck:
 # navigator.userAgent
 
 # Те саме з командного рядка
-curl -s -A "$(uname -sr)" https://example.com > /dev/null &&   echo "запит надіслано з рядком: $(uname -sr)"
+curl -s -A "$(uname -sr)" https://example.com > /dev/null && \
+  echo "запит надіслано з рядком: $(uname -sr)"
 ```
 
 Якщо частина користувачів однієї системи налаштовує браузер так, щоб

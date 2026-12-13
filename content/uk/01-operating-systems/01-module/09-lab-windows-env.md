@@ -153,23 +153,23 @@ C:\Users\Student> set | find /c "="
 
 ```cmd
 C:\Users\Student> cd %USERPROFILE%\Desktop
-C:\Users\Student\Desktop> md LAB1\src LAB1\docs LAB1\logs
-C:\Users\Student\Desktop> cd LAB1
+C:\Users\Student\Desktop> md LAB-ENV\src LAB-ENV\docs LAB-ENV\logs
+C:\Users\Student\Desktop> cd LAB-ENV
 
-C:\...\LAB1> echo Lab work 1, OS course > docs\readme.txt
-C:\...\LAB1> systeminfo > logs\system.txt
-C:\...\LAB1> attrib +h logs\system.txt
+C:\...\LAB-ENV> echo Lab work: Windows environment, OS course > docs\readme.txt
+C:\...\LAB-ENV> systeminfo > logs\system.txt
+C:\...\LAB-ENV> attrib +h logs\system.txt
 
-C:\...\LAB1> dir
+C:\...\LAB-ENV> dir
  18.09.2026  10:14    <DIR>          docs
  18.09.2026  10:14    <DIR>          logs
  18.09.2026  10:14    <DIR>          src
 
-C:\...\LAB1> dir /a:h /s /b system.txt
-C:\Users\Student\Desktop\LAB1\logs\system.txt
+C:\...\LAB-ENV> dir /a:h /s /b system.txt
+C:\Users\Student\Desktop\LAB-ENV\logs\system.txt
 
-C:\...\LAB1> tree /f
-LAB1
+C:\...\LAB-ENV> tree /f
+LAB-ENV
 ├───docs
 │       readme.txt
 ├───logs
@@ -182,15 +182,15 @@ LAB1
 ### Крок 4. Процеси
 
 ```cmd
-C:\...\LAB1> tasklist | findstr /i "notepad"
+C:\...\LAB-ENV> tasklist | findstr /i "notepad"
 notepad.exe                   8124 Console                    1     14 236 KB
 
-C:\...\LAB1> taskkill /pid 8124
+C:\...\LAB-ENV> taskkill /pid 8124
 SUCCESS: Sent termination signal to the process with PID 8124.
 ```
 
 ```powershell
-PS C:\...\LAB1> Get-Process | Sort-Object WorkingSet -Descending |
+PS C:\...\LAB-ENV> Get-Process | Sort-Object WorkingSet -Descending |
 >> Select-Object -First 5 Name, @{N='MB';E={[math]::Round($_.WorkingSet/1MB)}}
 
 Name                 MB
@@ -216,7 +216,7 @@ SearchHost           98
 Далі виконати команду, яка створює інтенсивне навантаження на диск:
 
 ```cmd
-C:\...\LAB1> dir C:\Windows /s > logs\allfiles.txt
+C:\...\LAB-ENV> dir C:\Windows /s > logs\allfiles.txt
 ```
 
 Під час виконання темна лінія на графіку піднімається: процесор витрачає помітну частку часу в режимі ядра, обслуговуючи системні виклики читання каталогів. Після завершення команди лінія повертається до попереднього рівня.

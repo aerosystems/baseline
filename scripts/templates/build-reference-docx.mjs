@@ -95,8 +95,8 @@ const PROFILES = {
     output: 'nmk-template.docx',
     // «Лекція N. Тема» / «СРС № N» as in the samples: bold, underlined, at the
     // paragraph indent; the numbered plan items under it bold at the indent
-    heading1: { pageBreak: true, align: 'both', indent: 709, underline: true },
-    heading2: { align: 'both', indent: 709 },
+    heading1: { pageBreak: true, align: 'left', indent: 709, underline: true },
+    heading2: { align: 'left', indent: 709 },
     line: 240,
     margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
     indent: 709,

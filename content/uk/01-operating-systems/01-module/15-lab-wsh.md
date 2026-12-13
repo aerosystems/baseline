@@ -19,14 +19,14 @@ preview: "VBScript і JScript, об'єкти FileSystemObject, WScript.Shell т�
 
 **Тривалість:** 2 академічні години (1 заняття).
 
-**УВАГА. Сценарії WSH виконуються з правами користувача, який їх запустив, і не питають підтвердження. Ніколи не запускайте отриманий ззовні файл `.vbs` або `.js` подвійним клацанням: спершу відкрийте його в текстовому редакторі. Усі дії цієї роботи виконуються всередині навчального каталогу LAB5 на робочому столі.**
+**УВАГА. Сценарії WSH виконуються з правами користувача, який їх запустив, і не питають підтвердження. Ніколи не запускайте отриманий ззовні файл `.vbs` або `.js` подвійним клацанням: спершу відкрийте його в текстовому редакторі. Усі дії цієї роботи виконуються всередині навчального каталогу LAB-WSH на робочому столі.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекція 1.10: Командні файли та структура команд пакетних файлів |
-| **Навички** | Лабораторна робота №3: змінні, умови, цикли в пакетних файлах |
+| **Навички** | Лабораторна робота «Командні файли в ОС Windows»: змінні, умови, цикли в пакетних файлах |
 | **Середовище** | Windows 10/11, wscript.exe / cscript.exe |
 
 ## Теоретичні відомості
@@ -94,7 +94,7 @@ Dim fso, folder, file, stream
 
 Set fso = CreateObject("Scripting.FileSystemObject")
 
-' Усі шляхи — відносно каталогу, де лежить сам сценарій (LAB5)
+' Усі шляхи — відносно каталогу, де лежить сам сценарій (LAB-WSH)
 Dim base
 base = fso.GetParentFolderName(WScript.ScriptFullName)
 
@@ -136,8 +136,8 @@ Set exec = shell.Exec("cmd /c ver")
 WScript.Echo Trim(exec.StdOut.ReadAll())
 
 ' Створення ярлика на робочому столі
-Set link = shell.CreateShortcut(shell.SpecialFolders("Desktop") & "\LAB5.lnk")
-link.TargetPath = shell.SpecialFolders("Desktop") & "\LAB5"
+Set link = shell.CreateShortcut(shell.SpecialFolders("Desktop") & "\LAB-WSH.lnk")
+link.TargetPath = shell.SpecialFolders("Desktop") & "\LAB-WSH"
 link.Description = "Навчальний каталог"
 link.Save
 ```
@@ -194,11 +194,11 @@ On Error Goto 0
 
 ```cmd
 C:\Users\Student> cd %USERPROFILE%\Desktop
-C:\Users\Student\Desktop> md LAB5\src LAB5\out
-C:\Users\Student\Desktop> cd LAB5
-C:\...\LAB5> copy %SystemRoot%\System32\drivers\etc\hosts src\hosts.txt
+C:\Users\Student\Desktop> md LAB-WSH\src LAB-WSH\out
+C:\Users\Student\Desktop> cd LAB-WSH
+C:\...\LAB-WSH> copy %SystemRoot%\System32\drivers\etc\hosts src\hosts.txt
         1 file(s) copied.
-C:\...\LAB5> cscript //nologo hello.vbs Студент
+C:\...\LAB-WSH> cscript //nologo hello.vbs Студент
 Привіт, Студент!
 Сценарій: hello.vbs
 Хост: C:\WINDOWS\System32\cscript.exe
@@ -230,9 +230,9 @@ WScript.Echo "Звіт: out\inventory.txt"
 ```
 
 ```cmd
-C:\...\LAB5> cscript //nologo inventory.vbs
+C:\...\LAB-WSH> cscript //nologo inventory.vbs
 Звіт: out\inventory.txt
-C:\...\LAB5> type out\inventory.txt
+C:\...\LAB-WSH> type out\inventory.txt
 hosts.txt       824     17.09.2026 21:40:12
 readme.txt      132     17.09.2026 22:05:44
 Разом: 2 файлів, 956 байт
@@ -241,7 +241,7 @@ readme.txt      132     17.09.2026 22:05:44
 ### Крок 3. Паспорт системи через WMI
 
 ```cmd
-C:\...\LAB5> cscript //nologo sysinfo.vbs
+C:\...\LAB-WSH> cscript //nologo sysinfo.vbs
 ОС: Microsoft Windows 11 Pro
 Збірка: 22631
 Пам'ять: 16150 МБ
@@ -249,7 +249,7 @@ C:\...\LAB5> cscript //nologo sysinfo.vbs
 Користувач: student
 ```
 
-Порівняйте вивід із результатом команди `systeminfo` з лабораторної роботи №1: WSH дає ті самі відомості, але у вигляді, придатному для подальшої обробки в сценарії.
+Порівняйте вивід із результатом команди `systeminfo` з лабораторної роботи «Робота в середовищі ОС Windows»: WSH дає ті самі відомості, але у вигляді, придатному для подальшої обробки в сценарії.
 
 ### Крок 4. Той самий сценарій мовою JScript
 
@@ -273,9 +273,9 @@ WScript.Echo("Разом: " + total + " байт");
 ### Крок 5. Перевірка коду повернення
 
 ```cmd
-C:\...\LAB5> cscript //nologo check.vbs missing.txt
+C:\...\LAB-WSH> cscript //nologo check.vbs missing.txt
 Помилка 53: File not found
-C:\...\LAB5> echo %errorlevel%
+C:\...\LAB-WSH> echo %errorlevel%
 1
 ```
 
@@ -285,7 +285,7 @@ C:\...\LAB5> echo %errorlevel%
 
 1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити на робочому столі каталог LAB5 з підкаталогами src і out, наповнити src щонайменше п'ятьма файлами.
+2. Створити на робочому столі каталог LAB-WSH з підкаталогами src і out, наповнити src щонайменше п'ятьма файлами.
 
 3. Написати сценарій `hello.vbs`, який приймає аргумент, виводить привітання, ім'я сценарію та повне ім'я хоста. Запустити його двома способами — через `wscript` і через `cscript` — і пояснити різницю у виводі.
 

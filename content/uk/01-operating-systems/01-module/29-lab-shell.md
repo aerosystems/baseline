@@ -19,14 +19,14 @@ preview: "Shebang, змінні, параметри, умови, цикли, ф�
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Скрипти цієї роботи створюють і видаляють файли. Усі дії виконуються всередині каталогу `~/lab10`. Перед першим запуском скрипта, що видаляє дані, замініть команду `rm` на `echo` і переконайтеся, що перелік файлів саме той, який ви очікуєте. Конструкція `rm -rf "$dir"/*` з порожньою змінною `dir` видаляє вміст кореня — завжди перевіряйте змінну перед використанням.**
+**УВАГА. Скрипти цієї роботи створюють і видаляють файли. Усі дії виконуються всередині каталогу `~/lab-shell`. Перед першим запуском скрипта, що видаляє дані, замініть команду `rm` на `echo` і переконайтеся, що перелік файлів саме той, який ви очікуєте. Конструкція `rm -rf "$dir"/*` з порожньою змінною `dir` видаляє вміст кореня — завжди перевіряйте змінну перед використанням.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекція 1.19: Консольний режим Linux, оболонка bash |
-| **Навички** | Лабораторні роботи №7–№9: файлові операції, права доступу, редактор vi |
+| **Навички** | Лабораторні роботи з файлової системи, прав доступу та редактора vi в Linux: файлові операції, права доступу, редактор vi |
 | **Середовище** | Ubuntu 22.04+, bash 5.x |
 
 ## Теоретичні відомості
@@ -55,8 +55,8 @@ source backup.sh       # виконати в поточній оболонці
 ### 2 Змінні та підстановки
 
 ```bash
-name="LAB10"                     # без пробілів навколо =
-dir="$HOME/lab10"                # підстановка іншої змінної
+name="LAB-SHELL"                 # без пробілів навколо =
+dir="$HOME/lab-shell"            # підстановка іншої змінної
 count=$(ls "$dir" | wc -l)       # підстановка результату команди
 today=$(date +%F)                # 2026-09-18
 echo "У каталозі $dir файлів: $count"
@@ -181,8 +181,8 @@ trap 'rm -f "$tmp"' EXIT          # прибрати його за будь-як
 crontab -e                        # редагувати розклад користувача
 crontab -l                        # переглянути
 # ┌ хв ┌ год ┌ день ┌ міс ┌ день тижня
-  0     3     *      *     *   /home/student/lab10/backup.sh \
-                                 >> /home/student/lab10/logs/cron.log 2>&1
+  0     3     *      *     *   /home/student/lab-shell/backup.sh \
+                                 >> /home/student/lab-shell/logs/cron.log 2>&1
 # (у самому crontab — одним рядком: cron не підтримує перенесення)
 ```
 
@@ -193,9 +193,9 @@ crontab -l                        # переглянути
 ### Крок 1. Перший скрипт
 
 ```bash
-student@lab-vm:~$ mkdir -p ~/lab10/{src,bak,logs} && cd ~/lab10
-student@lab-vm:~/lab10$ cp /etc/hosts /etc/passwd /etc/services src/
-student@lab-vm:~/lab10$ vi hello.sh
+student@lab-vm:~$ mkdir -p ~/lab-shell/{src,bak,logs} && cd ~/lab-shell
+student@lab-vm:~/lab-shell$ cp /etc/hosts /etc/passwd /etc/services src/
+student@lab-vm:~/lab-shell$ vi hello.sh
 ```
 
 ```bash
@@ -209,15 +209,15 @@ echo "PID:         $$"
 ```
 
 ```bash
-student@lab-vm:~/lab10$ ./hello.sh
+student@lab-vm:~/lab-shell$ ./hello.sh
 bash: ./hello.sh: Permission denied
 
-student@lab-vm:~/lab10$ chmod +x hello.sh
-student@lab-vm:~/lab10$ ./hello.sh Студент
+student@lab-vm:~/lab-shell$ chmod +x hello.sh
+student@lab-vm:~/lab-shell$ ./hello.sh Студент
 Скрипт:      ./hello.sh
 Параметрів:  1
 Користувач:  student
-Каталог:     /home/student/lab10
+Каталог:     /home/student/lab-shell
 PID:         4821
 ```
 
@@ -255,21 +255,21 @@ echo "Права:   $(stat -c%A "$target")"
 ```
 
 ```bash
-student@lab-vm:~/lab10$ ./info.sh
+student@lab-vm:~/lab-shell$ ./info.sh
 Використання: ./info.sh <шлях>
-student@lab-vm:~/lab10$ echo $?
+student@lab-vm:~/lab-shell$ echo $?
 1
 
-student@lab-vm:~/lab10$ ./info.sh src/hosts
+student@lab-vm:~/lab-shell$ ./info.sh src/hosts
 Тип:     файл
 Розмір:  221 байт
 Рядків:  9
 Власник: student
 Права:   -rw-r--r--
 
-student@lab-vm:~/lab10$ ./info.sh /nonexistent
+student@lab-vm:~/lab-shell$ ./info.sh /nonexistent
 Об'єкт '/nonexistent' не існує
-student@lab-vm:~/lab10$ echo $?
+student@lab-vm:~/lab-shell$ echo $?
 2
 ```
 
@@ -300,7 +300,7 @@ fi
 ```
 
 ```bash
-student@lab-vm:~/lab10$ ./count.sh src
+student@lab-vm:~/lab-shell$ ./count.sh src
  1) hosts                     221 байт
  2) passwd                   3020 байт
  3) services                12813 байт
@@ -317,9 +317,9 @@ student@lab-vm:~/lab10$ ./count.sh src
 # backup.sh — резервне копіювання з журналом
 set -euo pipefail
 
-readonly SRC="${1:-$HOME/lab10/src}"
-readonly DST="$HOME/lab10/bak/$(date +%F)"
-readonly LOG="$HOME/lab10/logs/backup.log"
+readonly SRC="${1:-$HOME/lab-shell/src}"
+readonly DST="$HOME/lab-shell/bak/$(date +%F)"
+readonly LOG="$HOME/lab-shell/logs/backup.log"
 
 log() {
     echo "[$(date '+%F %T')] $*" | tee -a "$LOG"
@@ -342,21 +342,21 @@ else
     die "копіювання не вдалося (код $?)"
 fi
 
-archive="$HOME/lab10/bak/backup-$(date +%F).tar.gz"
+archive="$HOME/lab-shell/bak/backup-$(date +%F).tar.gz"
 tar -czf "$archive" -C "$DST" . || die "архівування не вдалося"
 log "Архів: $archive ($(stat -c%s "$archive") Б)"
 ```
 
 ```bash
-student@lab-vm:~/lab10$ ./backup.sh
-[2026-09-18 12:05:11] Джерело: /home/student/lab10/src
-[2026-09-18 12:05:11] Призначення: /home/student/lab10/bak/2026-09-18
+student@lab-vm:~/lab-shell$ ./backup.sh
+[2026-09-18 12:05:11] Джерело: /home/student/lab-shell/src
+[2026-09-18 12:05:11] Призначення: /home/student/lab-shell/bak/2026-09-18
 [2026-09-18 12:05:11] Скопійовано файлів: 3
-[2026-09-18 12:05:11] Архів: /home/student/lab10/bak/backup-2026-09-18.tar.gz (5214 Б)
+[2026-09-18 12:05:11] Архів: /home/student/lab-shell/bak/backup-2026-09-18.tar.gz (5214 Б)
 
-student@lab-vm:~/lab10$ ./backup.sh /nonexistent
+student@lab-vm:~/lab-shell$ ./backup.sh /nonexistent
 [2026-09-18 12:06:02] ПОМИЛКА: каталог /nonexistent не існує
-student@lab-vm:~/lab10$ echo $?
+student@lab-vm:~/lab-shell$ echo $?
 1
 ```
 
@@ -380,13 +380,13 @@ echo "Загальна квота: ${total:-0} МБ"
 ```
 
 ```bash
-student@lab-vm:~/lab10$ cat users.csv
+student@lab-vm:~/lab-shell$ cat users.csv
 # name;department;quota
 ivanov;IT;500
 petrenko;Accounting;200
 kovalenko;IT;800
 
-student@lab-vm:~/lab10$ ./users.sh users.csv
+student@lab-vm:~/lab-shell$ ./users.sh users.csv
 ivanov       IT           500 МБ
 petrenko     Accounting   200 МБ
 kovalenko    IT           800 МБ
@@ -398,19 +398,19 @@ kovalenko    IT           800 МБ
 ### Крок 6. Запуск за розкладом
 
 ```bash
-student@lab-vm:~/lab10$ crontab -e
+student@lab-vm:~/lab-shell$ crontab -e
 # додати рядок:
-0 3 * * * /home/student/lab10/backup.sh >> /home/student/lab10/logs/cron.log 2>&1
+0 3 * * * /home/student/lab-shell/backup.sh >> /home/student/lab-shell/logs/cron.log 2>&1
 
-student@lab-vm:~/lab10$ crontab -l | tail -1
-0 3 * * * /home/student/lab10/backup.sh >> /home/student/lab10/logs/cron.log 2>&1
+student@lab-vm:~/lab-shell$ crontab -l | tail -1
+0 3 * * * /home/student/lab-shell/backup.sh >> /home/student/lab-shell/logs/cron.log 2>&1
 
-student@lab-vm:~/lab10$ ( crontab -l; \
->     echo "*/2 * * * * $HOME/lab10/backup.sh >> $HOME/lab10/logs/cron.log 2>&1" \
+student@lab-vm:~/lab-shell$ ( crontab -l; \
+>     echo "*/2 * * * * $HOME/lab-shell/backup.sh >> $HOME/lab-shell/logs/cron.log 2>&1" \
 > ) | crontab -
-student@lab-vm:~/lab10$ sleep 130 && tail -3 logs/cron.log
-[2026-09-18 12:14:01] Джерело: /home/student/lab10/src
-[2026-09-18 12:14:01] Призначення: /home/student/lab10/bak/2026-09-18
+student@lab-vm:~/lab-shell$ sleep 130 && tail -3 logs/cron.log
+[2026-09-18 12:14:01] Джерело: /home/student/lab-shell/src
+[2026-09-18 12:14:01] Призначення: /home/student/lab-shell/bak/2026-09-18
 [2026-09-18 12:14:01] Скопійовано файлів: 3
 ```
 
@@ -420,7 +420,7 @@ student@lab-vm:~/lab10$ sleep 130 && tail -3 logs/cron.log
 
 1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити структуру `~/lab10` з підкаталогами `src`, `bak`, `logs`. Наповнити `src` щонайменше п'ятьма файлами, зокрема одним текстовим файлом із даними, розділеними символом `;`.
+2. Створити структуру `~/lab-shell` з підкаталогами `src`, `bak`, `logs`. Наповнити `src` щонайменше п'ятьма файлами, зокрема одним текстовим файлом із даними, розділеними символом `;`.
 
 3. Написати скрипт `hello.sh`, який виводить своє ім'я, кількість переданих параметрів, ім'я користувача, поточний каталог і PID. Показати, що без права виконання скрипт не запускається, і надати це право.
 

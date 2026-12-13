@@ -134,7 +134,8 @@ Windows (частина графічної підсистеми `win32kbase_rs.s
 
 ```bash
 # Чи зібране ваше ядро з підтримкою Rust
-grep -E "CONFIG_RUST" /boot/config-$(uname -r) 2>/dev/null ||   echo "конфігурація ядра недоступна"
+grep -E "CONFIG_RUST" /boot/config-$(uname -r) 2>/dev/null || \
+  echo "конфігурація ядра недоступна"
 ```
 
 **Важливе застереження для чесності викладу**: безпечна мова прибирає клас

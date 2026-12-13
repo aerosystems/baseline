@@ -19,14 +19,14 @@ preview: "Панелі та гарячі клавіші mc, режими vi, р�
 
 **Тривалість:** 2 академічні години (1 заняття).
 
-**УВАГА. Редагування системних конфігураційних файлів виконується лише на копіях у каталозі `~/lab9`. Оригінали з `/etc` не змінювати. Клавіша F8 у mc видаляє файл остаточно, без кошика.**
+**УВАГА. Редагування системних конфігураційних файлів виконується лише на копіях у каталозі `~/lab-mc`. Оригінали з `/etc` не змінювати. Клавіша F8 у mc видаляє файл остаточно, без кошика.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекція 1.19: Консольний режим Linux, файловий менеджер |
-| **Навички** | Лабораторні роботи №6–№7: базові команди, файлові операції, права доступу |
+| **Навички** | Лабораторні роботи з основ Linux і файлової системи: базові команди, файлові операції, права доступу |
 | **Середовище** | Ubuntu 22.04+, встановлені пакети `mc` і `vim` |
 
 ## Теоретичні відомості
@@ -135,9 +135,9 @@ Ctrl+r         повторити скасовану дію
 
 ```bash
 student@lab-vm:~$ sudo apt install -y mc vim openssh-server
-student@lab-vm:~$ mkdir -p ~/lab9/{conf,bak}
-student@lab-vm:~$ cp /etc/ssh/sshd_config /etc/fstab /etc/hosts ~/lab9/conf/
-student@lab-vm:~$ mc ~/lab9/conf ~/lab9/bak
+student@lab-vm:~$ mkdir -p ~/lab-mc/{conf,bak}
+student@lab-vm:~$ cp /etc/ssh/sshd_config /etc/fstab /etc/hosts ~/lab-mc/conf/
+student@lab-vm:~$ mc ~/lab-mc/conf ~/lab-mc/bak
 ```
 
 У настільній Ubuntu сервера SSH немає, тому файлу `/etc/ssh/sshd_config` без пакета `openssh-server` не існує. Команда `mc` з двома каталогами одразу відкриває їх у лівій і правій панелях. Клавіша `Tab` перемикає активну панель, `Ctrl+O` тимчасово ховає панелі й повертає звичайну консоль.
@@ -145,7 +145,7 @@ student@lab-vm:~$ mc ~/lab9/conf ~/lab9/bak
 ### Крок 2. Файлові операції в mc
 
 ```
-1. Ліва панель активна, у ній ~/lab9/conf; права — ~/lab9/bak
+1. Ліва панель активна, у ній ~/lab-mc/conf; права — ~/lab-mc/bak
 2. Insert на hosts, Insert на fstab → обидва файли позначено
 3. F5, Enter      → скопіювати позначене на протилежну панель (у bak)
 4. F6 на sshd_config, у полі ім'я sshd_config.orig, Enter → перейменувати
@@ -154,7 +154,7 @@ student@lab-vm:~$ mc ~/lab9/conf ~/lab9/bak
 ```
 
 ```bash
-student@lab-vm:~/lab9$ ls -R
+student@lab-vm:~/lab-mc$ ls -R
 .:
 bak  conf
 
@@ -178,7 +178,7 @@ fstab  hosts  sshd_config.orig  tmp
 ```
 
 ```bash
-student@lab-vm:~/lab9$ tail -2 bak/hosts
+student@lab-vm:~/lab-mc$ tail -2 bak/hosts
 ff02::2 ip6-allrouters
 192.168.1.10   lab-server
 ```
@@ -188,12 +188,12 @@ ff02::2 ip6-allrouters
 ### Крок 4. Перші кроки у vi
 
 ```bash
-student@lab-vm:~/lab9$ vi conf/notes.txt
+student@lab-vm:~/lab-mc$ vi conf/notes.txt
 ```
 
 ```
 i                     → режим вставки
-Лабораторна робота 9
+Лабораторна робота: mc і vi
 Робота в текстовому режимі
 Esc                   → командний режим
 :w                    → зберегти
@@ -205,8 +205,8 @@ Esc
 ```
 
 ```bash
-student@lab-vm:~/lab9$ cat -n conf/notes.txt
-     1	Лабораторна робота 9
+student@lab-vm:~/lab-mc$ cat -n conf/notes.txt
+     1	Лабораторна робота: mc і vi
      2	Робота в текстовому режимі
      3	Автор: Студент
 ```
@@ -214,7 +214,7 @@ student@lab-vm:~/lab9$ cat -n conf/notes.txt
 ### Крок 5. Переміщення, видалення, скасування
 
 ```bash
-student@lab-vm:~/lab9$ vi conf/sshd_config.orig
+student@lab-vm:~/lab-mc$ vi conf/sshd_config.orig
 ```
 
 ```
@@ -236,8 +236,8 @@ u                     → скасувати
 ### Крок 6. Пошук і заміна
 
 ```bash
-student@lab-vm:~/lab9$ cp conf/sshd_config.orig conf/sshd_config.test
-student@lab-vm:~/lab9$ vi conf/sshd_config.test
+student@lab-vm:~/lab-mc$ cp conf/sshd_config.orig conf/sshd_config.test
+student@lab-vm:~/lab-mc$ vi conf/sshd_config.test
 ```
 
 ```
@@ -249,10 +249,10 @@ student@lab-vm:~/lab9$ vi conf/sshd_config.test
 ```
 
 ```bash
-student@lab-vm:~/lab9$ grep -n "Port 2222" conf/sshd_config.test
+student@lab-vm:~/lab-mc$ grep -n "Port 2222" conf/sshd_config.test
 13:Port 2222
 
-student@lab-vm:~/lab9$ diff conf/sshd_config.orig conf/sshd_config.test | head -4
+student@lab-vm:~/lab-mc$ diff conf/sshd_config.orig conf/sshd_config.test | head -4
 13c13
 < #Port 22
 ---
@@ -265,7 +265,7 @@ student@lab-vm:~/lab9$ diff conf/sshd_config.orig conf/sshd_config.test | head -
 
 1. Отримати у викладача номер індивідуального варіанта.
 
-2. Встановити (за потреби) пакети `mc` і `vim`. Створити структуру `~/lab9` з підкаталогами `conf` і `bak`, скопіювати в `conf` три конфігураційні файли, зазначені у варіанті (шляхи відносно `/etc`). Файли, які звичайний користувач прочитати не може (`sudoers`), копіювати командою `sudo cp` і передавати собі: `sudo chown $USER ~/lab9/conf/sudoers`. Якщо якогось файлу у вашій системі немає, погодити заміну з викладачем.
+2. Встановити (за потреби) пакети `mc` і `vim`. Створити структуру `~/lab-mc` з підкаталогами `conf` і `bak`, скопіювати в `conf` три конфігураційні файли, зазначені у варіанті (шляхи відносно `/etc`). Файли, які звичайний користувач прочитати не може (`sudoers`), копіювати командою `sudo cp` і передавати собі: `sudo chown $USER ~/lab-mc/conf/sudoers`. Якщо якогось файлу у вашій системі немає, погодити заміну з викладачем.
 
 3. Запустити mc. Описати у звіті призначення обох панелей, рядка функціональних клавіш і меню F9.
 

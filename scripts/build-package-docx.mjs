@@ -93,7 +93,7 @@ function labsOf(courseDir, programId) {
 // Sections of a work the single guide has and the package does not: the
 // worked example (the package follows the samples, which give the task and
 // its course, not a solved one — variant Б of data/nmk/План_НМК_ОС.md)
-const PACKAGE_SKIPPED = /^(Приклад виконання)\s*$/;
+const PACKAGE_SKIPPED = /^(Приклад виконання|Приклад сеансу роботи)\s*$/;
 
 // Section names of the samples for the ones the guides name otherwise
 const PACKAGE_HEADINGS = {

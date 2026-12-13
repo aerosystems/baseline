@@ -19,7 +19,7 @@ preview: "Навігація, маски імен, копіювання, атр�
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Робота містить команди видалення файлів і каталогів. Команда del не переміщує файли до кошика — вони знищуються одразу. Усі дії виконуються виключно всередині навчального каталогу LAB2 на робочому столі. Запускати del або rd поза цим каталогом, а надто з кореня диска, категорично заборонено.**
+**УВАГА. Робота містить команди видалення файлів і каталогів. Команда del не переміщує файли до кошика — вони знищуються одразу. Усі дії виконуються виключно всередині навчального каталогу LAB-CMD на робочому столі. Запускати del або rd поза цим каталогом, а надто з кореня диска, категорично заборонено.**
 
 ## Передумови
 
@@ -224,10 +224,10 @@ findstr /r "^[0-9]" log.txt  :: регулярний вираз: рядки, щ�
 
 ```
 C:\Users\Student> cd %USERPROFILE%\Desktop
-C:\Users\Student\Desktop> md LAB2
-C:\Users\Student\Desktop> cd LAB2
-C:\...\LAB2> md src docs bak "test folder"
-C:\...\LAB2> dir /a:d /b
+C:\Users\Student\Desktop> md LAB-CMD
+C:\Users\Student\Desktop> cd LAB-CMD
+C:\...\LAB-CMD> md src docs bak "test folder"
+C:\...\LAB-CMD> dir /a:d /b
 bak
 docs
 src
@@ -235,27 +235,27 @@ test folder
 ```
 
 ```
-C:\...\LAB2> cd test folder
-C:\...\LAB2\test folder> cd ..
+C:\...\LAB-CMD> cd test folder
+C:\...\LAB-CMD\test folder> cd ..
 ```
 
 ```
-C:\...\LAB2> cd "test folder"
-C:\...\LAB2\test folder> cd ..
-C:\...\LAB2> pushd %SystemRoot%\Media
+C:\...\LAB-CMD> cd "test folder"
+C:\...\LAB-CMD\test folder> cd ..
+C:\...\LAB-CMD> pushd %SystemRoot%\Media
 C:\Windows\Media> dir /b *.wav | find /c ".wav"
 70
 C:\Windows\Media> popd
-C:\...\LAB2>
+C:\...\LAB-CMD>
 ```
 
 Команда cd спрацювала і з лапками, і без них: вона приймає лише один аргумент і вважає шляхом весь рядок. Інші команди так не роблять — порівняйте:
 
 ```
-C:\...\LAB2> dir /b test folder
+C:\...\LAB-CMD> dir /b test folder
 File Not Found
-C:\...\LAB2> dir /b "test folder"
-C:\...\LAB2>
+C:\...\LAB-CMD> dir /b "test folder"
+C:\...\LAB-CMD>
 ```
 
 Без лапок dir шукала два окремі об’єкти, test і folder, і не знайшла жодного. З лапками команда відпрацювала: каталог «test folder» поки порожній, тому вивід порожній.
@@ -263,20 +263,20 @@ C:\...\LAB2>
 ### Крок 2. Наповнення та маски
 
 ```
-C:\...\LAB2> xcopy /s /e /i %SystemRoot%\Media src
+C:\...\LAB-CMD> xcopy /s /e /i %SystemRoot%\Media src
 ...
 70 File(s) copied
 ```
 
 ```
-C:\...\LAB2> dir src /s /b | find /c ":"
+C:\...\LAB-CMD> dir src /s /b | find /c ":"
 78
-C:\...\LAB2> dir src\*.wav /o:-s /b
+C:\...\LAB-CMD> dir src\*.wav /o:-s /b
 Windows Logon.wav
 Windows Shutdown.wav
 Windows Startup.wav
 ...
-C:\...\LAB2> dir src\??.wav /b
+C:\...\LAB-CMD> dir src\??.wav /b
 File Not Found
 ```
 
@@ -287,39 +287,39 @@ xcopy повідомила про 70 файлів, а dir нарахувала 7
 ### Крок 3. Три способи копіювання
 
 ```
-C:\...\LAB2> md copy1 copy2 copy3
+C:\...\LAB-CMD> md copy1 copy2 copy3
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:05,31
-C:\...\LAB2> copy src\*.* copy1\ > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> copy src\*.* copy1\ > nul
+C:\...\LAB-CMD> echo %time%
 14:22:06,08
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:11,44
-C:\...\LAB2> xcopy /s /e /q src copy2\ > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> xcopy /s /e /q src copy2\ > nul
+C:\...\LAB-CMD> echo %time%
 14:22:12,97
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:20,12
-C:\...\LAB2> robocopy src copy3 /e /mt:8 /njh /njs /nfl /ndl > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> robocopy src copy3 /e /mt:8 /njh /njs /nfl /ndl > nul
+C:\...\LAB-CMD> echo %time%
 14:22:20,79
 ```
 
 ```
-C:\...\LAB2> dir copy1 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy1 /s /b | find /c ":"
 70
-C:\...\LAB2> dir copy2 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy2 /s /b | find /c ":"
 78
-C:\...\LAB2> dir copy3 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy3 /s /b | find /c ":"
 78
 ```
 
@@ -328,7 +328,7 @@ C:\...\LAB2> dir copy3 /s /b | find /c ":"
 ### Крок 4. Перейменування, атрибути, видалення
 
 ```
-C:\...\LAB2> cd copy1
+C:\...\LAB-CMD> cd copy1
 C:\...\copy1> ren *.wav *.bak
 C:\...\copy1> dir /b | find /c ".bak"
 70
@@ -337,7 +337,7 @@ C:\...\copy1> dir /b | find /c ".bak"
 ```
 C:\...\copy1> attrib +r "Windows Ringin.bak"
 C:\...\copy1> attrib "Windows Ringin.bak"
-A  R     C:\Users\Student\Desktop\LAB2\copy1\Windows Ringin.bak
+A  R     C:\Users\Student\Desktop\LAB-CMD\copy1\Windows Ringin.bak
 ```
 
 ```
@@ -349,8 +349,8 @@ Access is denied.
 ```
 C:\...\copy1> del /f "Windows Ringin.bak"
 C:\...\copy1> cd ..
-C:\...\LAB2> rd /s /q copy1
-C:\...\LAB2> dir /a:d /b
+C:\...\LAB-CMD> rd /s /q copy1
+C:\...\LAB-CMD> dir /a:d /b
 bak
 copy2
 copy3
@@ -364,28 +364,28 @@ test folder
 ### Крок 5. Перенаправлення, конвеєр, пошук
 
 ```
-C:\...\LAB2> dir src /s /b > docs\listing.txt
-C:\...\LAB2> find /c ".wav" docs\listing.txt
+C:\...\LAB-CMD> dir src /s /b > docs\listing.txt
+C:\...\LAB-CMD> find /c ".wav" docs\listing.txt
 ---------- DOCS\LISTING.TXT: 70
 ```
 
 ```
-C:\...\LAB2> findstr /i /n "alarm" docs\listing.txt
-3:C:\Users\Student\Desktop\LAB2\src\Alarm01.wav
-4:C:\Users\Student\Desktop\LAB2\src\Alarm02.wav
+C:\...\LAB-CMD> findstr /i /n "alarm" docs\listing.txt
+3:C:\Users\Student\Desktop\LAB-CMD\src\Alarm01.wav
+4:C:\Users\Student\Desktop\LAB-CMD\src\Alarm02.wav
 ...
 ```
 
 ```
-C:\...\LAB2> echo Звіт сформовано >> docs\listing.txt
-C:\...\LAB2> dir nosuchfile.txt 2> docs\errors.txt
-C:\...\LAB2> type docs\errors.txt
+C:\...\LAB-CMD> echo Звіт сформовано >> docs\listing.txt
+C:\...\LAB-CMD> dir nosuchfile.txt 2> docs\errors.txt
+C:\...\LAB-CMD> type docs\errors.txt
 File Not Found
 ```
 
 ```
-C:\...\LAB2> type nul > docs\empty.txt
-C:\...\LAB2> dir docs /b
+C:\...\LAB-CMD> type nul > docs\empty.txt
+C:\...\LAB-CMD> dir docs /b
 empty.txt
 errors.txt
 listing.txt
@@ -394,7 +394,7 @@ listing.txt
 ### Крок 6. Те саме в PowerShell
 
 ```
-PS C:\...\LAB2> Get-ChildItem src -Recurse -File |
+PS C:\...\LAB-CMD> Get-ChildItem src -Recurse -File |
 >>     Measure-Object -Property Length -Sum
 ```
 
@@ -404,7 +404,7 @@ Sum      : 12648174
 ```
 
 ```
-PS C:\...\LAB2> Get-ChildItem src -Recurse -File |
+PS C:\...\LAB-CMD> Get-ChildItem src -Recurse -File |
 >>     Sort-Object Length -Descending |
 >>     Select-Object -First 3 Name, Length
 ```
@@ -423,7 +423,7 @@ Windows Startup.wav        497908
 
 1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити на робочому столі навчальний каталог LAB2 і всередині нього підкаталоги src, docs, bak, а також один каталог, ім’я якого містить пробіл. Перевірити, як поводяться з цим ім’ям без лапок команди cd і dir, зафіксувати результат і пояснити різницю.
+2. Створити на робочому столі навчальний каталог LAB-CMD і всередині нього підкаталоги src, docs, bak, а також один каталог, ім’я якого містить пробіл. Перевірити, як поводяться з цим ім’ям без лапок команди cd і dir, зафіксувати результат і пояснити різницю.
 
 3. Скопіювати в каталог src вміст вихідного каталогу, зазначеного у варіанті. Підрахувати командою dir із конвеєром, скільки об’єктів потрапило до src.
 

@@ -18,7 +18,9 @@
  *
  * Main sections are the `##` sections of the body except the ones only the
  * site shows (the tail): Real World, Career Spotlight, resources, cheat sheet,
- * mini project, quiz, summary, practical task, and the self-study tasks.
+ * mini project, quiz, summary, practical task(s), and the self-study tasks;
+ * in the self-study lessons of ПМЗІ also «Що потрібно опанувати», «Контрольні
+ * запитання», «Критерії оцінювання», «Рекомендовані джерела».
  * Inside main sections a table needs its caption paragraph «Таблиця N — …»
  * above it, and a list or a table needs a blank line before it.
  *
@@ -34,7 +36,7 @@ import { parseFrontmatter } from './lib/frontmatter.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, '..');
 
-export const TAIL_HEADING = /^(🏢|💼|🔗|📋|🎯|Real World|Career Spotlight|Корисні ресурси|Cheat Sheet|Міні-проект|Тест для самоперевірки|Підсумок|Практичне завдання|Завдання для самостійної роботи)/;
+export const TAIL_HEADING = /^(🏢|💼|🔗|📋|🎯|🔧|Real World|Career Spotlight|Корисні ресурси|Cheat Sheet|Міні-проект|Тест для самоперевірки|Підсумок|Практичне завдання|Завдання для самостійної роботи|(Практичні завдання|Що потрібно опанувати|Контрольні запитання|Критерії оцінювання|Рекомендовані джерела)\s*$)/;
 export const TASKS_HEADING = 'Завдання для самостійної роботи';
 
 /** The `##` sections of a body: [{ heading, text }], code fences respected */

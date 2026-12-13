@@ -151,8 +151,10 @@ export function reversePage(config, program, subjectPhrase, { line = 360 } = {})
  */
 export function contentsPage(title, headers, entries, { first = 1134 } = {}) {
   const cellText = (text, { bold = false, align = 'left', size = 14 } = {}) =>
-    paragraph([[text, { bold, size }]], { line: 240, after: 20, align });
-  const last = 1418;
+    paragraph([[text, { bold, size }]], { line: 240, after: 0, align });
+  // «сторінка» at 12 pt fits 2 cm; every centimetre more for the titles keeps
+  // a contents of 30 topics on one page, as in the samples
+  const last = 1134;
   const middle = TEXT_WIDTH - first - last;
   const header = headers.map((text, i) => cellText(text, { align: i === 2 ? 'right' : i === 1 ? 'center' : 'left', size: 12 }));
   const row = entry => entry.number

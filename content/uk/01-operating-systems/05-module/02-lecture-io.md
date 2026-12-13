@@ -249,7 +249,8 @@ ulimit -n
 
 ```bash
 # Який планувальник обраний для вашого накопичувача
-cat /sys/block/sda/queue/scheduler 2>/dev/null ||   cat /sys/block/nvme0n1/queue/scheduler 2>/dev/null
+cat /sys/block/sda/queue/scheduler 2>/dev/null || \
+  cat /sys/block/nvme0n1/queue/scheduler 2>/dev/null
 
 # Глибина черги: скільки запитів пристрій приймає одночасно
 cat /sys/block/*/queue/nr_requests 2>/dev/null | head -3

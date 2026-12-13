@@ -27,7 +27,7 @@ preview: "Точки відновлення, sfc і DISM, chkdsk, середов
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекції 1.7–1.8: Огляд ОС Windows, порівняльний аналіз версій |
-| **Навички** | Лабораторні роботи №1–№3: командний рядок, робота з файлами, скрипти |
+| **Навички** | Лабораторні роботи з командного рядка й командних файлів Windows: командний рядок, робота з файлами, скрипти |
 | **Середовище** | Windows 10/11, права адміністратора, бажано віртуальна машина |
 
 ## Теоретичні відомості
@@ -57,7 +57,7 @@ C:\> vssadmin list shadowstorage
 
 :: Створити точку відновлення (PowerShell, від адміністратора)
 PS C:\> Enable-ComputerRestore -Drive "C:\"
-PS C:\> Checkpoint-Computer -Description "Before LAB4" `
+PS C:\> Checkpoint-Computer -Description "Before LAB-RECOVERY" `
 >>     -RestorePointType MODIFY_SETTINGS
 
 :: Переглянути наявні точки
@@ -152,7 +152,7 @@ C:\> msconfig
 
 ### 7 Резервне копіювання даних
 
-Жоден із попередніх засобів не відновлює втрачені документи. Для них існують «Історія файлів» (`FileHistory`), образ системи та звичайне копіювання скриптом — тим самим `robocopy`, з яким ви працювали в лабораторній роботі №3.
+Жоден із попередніх засобів не відновлює втрачені документи. Для них існують «Історія файлів» (`FileHistory`), образ системи та звичайне копіювання скриптом — тим самим `robocopy`, з яким ви працювали в лабораторній роботі «Командні файли в ОС Windows».
 
 ```cmd
 C:\> robocopy "%USERPROFILE%\Documents" "D:\Backup\Documents" ^
@@ -196,14 +196,14 @@ Information:
 
 ```powershell
 PS C:\> Enable-ComputerRestore -Drive "C:\"
-PS C:\> Checkpoint-Computer -Description "LAB4 baseline" `
+PS C:\> Checkpoint-Computer -Description "LAB-RECOVERY baseline" `
 >>     -RestorePointType MODIFY_SETTINGS
 PS C:\> Get-ComputerRestorePoint |
 >>     Format-Table SequenceNumber, Description, CreationTime
 
-SequenceNumber Description     CreationTime
--------------- -----------     ------------
-            12 LAB4 baseline   17.09.2026 22:10:03
+SequenceNumber Description           CreationTime
+-------------- -----------           ------------
+            12 LAB-RECOVERY baseline 17.09.2026 22:10:03
 ```
 
 Якщо `Checkpoint-Computer` завершується помилкою, найімовірніша причина — захист системи вимкнено для тому або з моменту створення попередньої точки минуло менше доби.
@@ -276,13 +276,13 @@ TimeCreated           Id ProviderName
 Копію роблять на інший диск або флешку. Якщо окремого розділу D: немає, підставте літеру флешки; копія на тому самому диску захищає лише від помилкового видалення, але не від відмови диска.
 
 ```cmd
-C:\> md "%USERPROFILE%\Desktop\LAB4"
-C:\> echo Контрольний файл > "%USERPROFILE%\Desktop\LAB4\important.txt"
+C:\> md "%USERPROFILE%\Desktop\LAB-RECOVERY"
+C:\> echo Контрольний файл > "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
 C:\> md D:\Backup
-C:\> robocopy "%USERPROFILE%\Desktop\LAB4" "D:\Backup\LAB4" /e /njh /njs
-C:\> del "%USERPROFILE%\Desktop\LAB4\important.txt"
-C:\> robocopy "D:\Backup\LAB4" "%USERPROFILE%\Desktop\LAB4" important.txt
-C:\> dir "%USERPROFILE%\Desktop\LAB4\important.txt"
+C:\> robocopy "%USERPROFILE%\Desktop\LAB-RECOVERY" "D:\Backup\LAB-RECOVERY" /e /njh /njs
+C:\> del "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
+C:\> robocopy "D:\Backup\LAB-RECOVERY" "%USERPROFILE%\Desktop\LAB-RECOVERY" important.txt
+C:\> dir "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
 17.09.2026  22:31               128 important.txt
 ```
 

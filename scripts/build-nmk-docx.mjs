@@ -151,7 +151,11 @@ const demote = text => text.replace(/^(#{3,5}) /gm, '#$1 ');
 function lessonBody(lesson, data, body, unit) {
   const main = mainSections(body);
   const counts = data.planSections.map(Number);
-  const intro = body.slice(0, body.search(/^## /m)).trim();
+  // The text before the first section, without the label lines of a
+  // self-study lesson («**Мета:** …», «**Тривалість:** …»): the unit prints
+  // its own aim and the programme gives the hours
+  const intro = body.slice(0, body.search(/^## /m))
+    .split(/\n{2,}/).filter(block => !/^\*\*[^*\n]+:\*\*/.test(block.trim())).join('\n\n').trim();
 
   const parts = [];
   let next = 0;
@@ -159,7 +163,8 @@ function lessonBody(lesson, data, body, unit) {
     parts.push(`## ${i + 1}. ${item}`);
     if (i === 0 && intro) parts.push(intro);
     for (const section of main.slice(next, next + counts[i])) {
-      const heading = section.heading.replace(EMOJI, '').trim();
+      // «1 Основи криптографії» — the plan numbers the parts, not the lesson
+      const heading = section.heading.replace(EMOJI, '').trim().replace(/^\d+(\.\d+)*\.?\s+(?=\D)/, '');
       if (!unprinted(heading)) parts.push(`### ${heading}`);
       parts.push(demote(section.text.trim()));
     }
@@ -186,6 +191,20 @@ const printedTitle = title => apostrophes(title.replace(/"([^"]+)"/g, '«$1»'))
  * the foot of a page. The runs are [text, { bold, underline, italic }].
  */
 const labelLine = runs => raw(paragraph(runs, { align: 'both', firstLine: 709, keepNext: true }));
+
+/**
+ * The sources line of a unit. A topic the programme gives no literature for
+ * gets no line (an empty «Джерело інформації:» read as an omission), and the
+ * build says so: the programme is where it has to be filled in.
+ */
+function sourceLine(topic, text, style) {
+  const literature = references(topic.literature);
+  if (!literature) {
+    console.warn(`[warn] topic «${topic.title}»: no literature in the programme`);
+    return [];
+  }
+  return [labelLine([['• ', {}], [text, style], [' ' + literature, {}]])];
+}
 
 /** A unit heading set as in the samples: «СРС № N» centred, bold, underlined */
 const centredHeading = text => raw(paragraph([[text, { bold: true, underline: true }]],
@@ -215,7 +234,7 @@ function lectureUnit(number, topic, lesson) {
     lessonBody(lesson, data, body, number),
     labelLine([['• ', {}], ['Питання для самоконтролю:', { bold: true, underline: true }]]),
     questions(data.selfCheck),
-    labelLine([['• ', {}], ['Джерела:', { bold: true, underline: true }], [' ' + references(topic.literature), {}]])
+    ...sourceLine(topic, 'Джерела:', { bold: true, underline: true })
   ].join('\n\n');
 }
 
@@ -235,7 +254,7 @@ function srsUnit(number, topic, lesson, lecture) {
     tasksOf(body),
     labelLine([['• ', {}], ['Перелік питань для самоконтролю:', { bold: true, underline: true }]]),
     questions(data.selfCheck),
-    labelLine([['• ', {}], ['Джерело інформації:', { bold: true, italic: true, underline: true }], [' ' + references(topic.literature), {}]])
+    ...sourceLine(topic, 'Джерело інформації:', { bold: true, italic: true, underline: true })
   ];
 
   if (lecture) {

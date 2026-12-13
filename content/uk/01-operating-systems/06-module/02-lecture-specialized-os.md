@@ -83,8 +83,10 @@ selfCheck:
 знайомі інструменти.
 
 ```bash
-# Чи зібране ваше ядро з підтримкою витіснення (на звичайному Linux)
-grep -E "PREEMPT" /boot/config-$(uname -r) 2>/dev/null | head -5 ||   uname -v   # у рядку версії видно PREEMPT або PREEMPT_RT
+# Чи зібране ваше ядро з підтримкою витіснення (на звичайному Linux);
+# якщо файлу конфігурації немає, PREEMPT або PREEMPT_RT видно в рядку версії
+grep -E "PREEMPT" /boot/config-$(uname -r) 2>/dev/null || \
+  uname -v
 ```
 
 ### Чому мале ядро — це не економія, а вимога
