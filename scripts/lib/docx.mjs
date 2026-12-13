@@ -327,6 +327,9 @@ export function limitFigureHeight(document, maxHeight) {
  * into every table as well — and its fill into the cell, where every renderer
  * looks for it — because a table style is another thing those previewers skip.
  */
+// Listings up to this many lines are kept on one page
+const MAX_UNSPLIT_LISTING = 40;
+
 function formatListings(document, { line, lineRule, width, borders, fill, cellMargins }) {
   // A table carries no spacing of its own, so the air above and below the frame
   // is an empty paragraph of an exact height
@@ -349,10 +352,15 @@ function formatListings(document, { line, lineRule, width, borders, fill, cellMa
       `<w:pPr><w:pStyle w:val="SourceCode"/>` +
       `<w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="${lineRule}"/></w:pPr>`;
 
-    const lines = body
-      .split(/<w:r>\s*<w:br\s*\/>\s*<\/w:r>/)
+    const codeLines = body.split(/<w:r>\s*<w:br\s*\/>\s*<\/w:r>/);
+    const lines = codeLines
       .map(code => `${opening}${properties}${code}</w:p>`)
       .join('');
+    // A listing that fits a page is not split across two: half an ASCII
+    // frame on each page reads as two broken pictures, and a heading left at
+    // the foot of a page loses its listing. A longer one may break between
+    // lines, as before.
+    const row = codeLines.length <= MAX_UNSPLIT_LISTING ? '<w:tr><w:trPr><w:cantSplit/></w:trPr>' : '<w:tr>';
 
     return spacer +
       '<w:tbl><w:tblPr><w:tblStyle w:val="SourceCodeTable"/>' +
@@ -360,7 +368,7 @@ function formatListings(document, { line, lineRule, width, borders, fill, cellMa
       `${borders}${fill}<w:tblLayout w:type="fixed"/>${cellMargins}` +
       '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>' +
       `</w:tblPr><w:tblGrid><w:gridCol w:w="${width}"/></w:tblGrid>` +
-      `<w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${width}"/>${fill}</w:tcPr>${lines}</w:tc></w:tr></w:tbl>` +
+      `${row}<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${width}"/>${fill}</w:tcPr>${lines}</w:tc></w:tr></w:tbl>` +
       spacer;
   });
 }

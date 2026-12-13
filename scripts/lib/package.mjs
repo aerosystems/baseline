@@ -33,7 +33,7 @@ const escape = value => String(value)
  * One paragraph of the title pages. Sizes are in points, spacing in twips.
  * The runs are [text, { bold, underline, size }] pairs, or one string.
  */
-export function paragraph(runs, { align = 'left', size = 14, before = 0, after = 0, line = 240, indent = 0, keepNext = false } = {}) {
+export function paragraph(runs, { align = 'left', size = 14, before = 0, after = 0, line = 240, indent = 0, firstLine = 0, hanging = 0, keepNext = false } = {}) {
   const list = typeof runs === 'string' ? [[runs, {}]] : runs;
   const props = (style = {}) => {
     const sz = (style.size ?? size) * 2;
@@ -48,7 +48,7 @@ export function paragraph(runs, { align = 'left', size = 14, before = 0, after =
   return '<w:p><w:pPr>' +
     (keepNext ? '<w:keepNext/>' : '') +
     `<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>` +
-    `<w:ind w:left="${indent}" w:firstLine="0"/><w:jc w:val="${align}"/>` +
+    `<w:ind w:left="${indent}" ${hanging ? `w:hanging="${hanging}"` : `w:firstLine="${firstLine}"`}/><w:jc w:val="${align}"/>` +
     `${props()}</w:pPr>${text}</w:p>`;
 }
 
@@ -111,23 +111,23 @@ export function titlePage(config, program, documentTitle) {
  * approved it. The phrase is the name of this very document — the sample of
  * the self-study package says «Конспект лекцій» here, a copy-paste slip.
  */
-export function reversePage(config, program, subjectPhrase) {
-  const body = { align: 'both', line: 360, indent: 0 };
+export function reversePage(config, program, subjectPhrase, { line = 360 } = {}) {
+  const body = { align: 'both', line, firstLine: 709 };
   return [
     paragraph(
       `${subjectPhrase} з дисципліни «${config.discipline}» складений відповідно до освітньо-професійної ` +
       `програми підготовки фахового молодшого бакалавра зі спеціальності ${program.specialty} за ОПП ` +
       `«${program.opp}» та програми навчальної дисципліни.`, body),
     blank(3),
-    paragraph([['Укладач: ', {}], [config.author, {}]], { line: 360 }),
+    paragraph([['Укладач: ', {}], [config.author, {}]], { line }),
     blank(3),
     paragraph(
       `${subjectPhrase} розглянуто та схвалено на засіданні циклової комісії ` +
       `${config.commission} ${config.collegeShort}`, body),
     blank(),
-    paragraph(`Протокол від ${config.approval.date} № ${config.approval.number}`, { line: 360 }),
+    paragraph(`Протокол від ${config.approval.date} № ${config.approval.number}`, { line }),
     blank(2),
-    paragraph(`Голова циклової комісії: _______________ ${config.approval.head}`, { line: 360 })
+    paragraph(`Голова циклової комісії: _______________ ${config.approval.head}`, { line })
   ].join('');
 }
 
@@ -143,9 +143,14 @@ export function contentsPage(title, headers, entries) {
     cellText(text, { bold, align: bold ? 'center' : 'left' }),
     cellText(page === undefined ? '' : String(page), { bold, align: 'right' })
   ];
+  // The first column holds «Лабораторна робота» on one line; the header row
+  // is regular, as in the samples
+  const first = 2268;
+  const last = 1134;
+  const header = headers.map((text, i) => cellText(text, { align: i === 2 ? 'right' : i === 1 ? 'center' : 'left' }));
   return paragraph([[title, { bold: true }]], { align: 'center', after: 240 }) +
-    plainTable([1418, TEXT_WIDTH - 1418 - 1418, 1418], [
-      row(...headers, true),
+    plainTable([first, TEXT_WIDTH - first - last, last], [
+      header,
       ...entries.map(entry => entry.module
         ? [cellText(entry.module, { bold: true, align: 'center' })]
         : row(entry.number ?? '', entry.title, entry.page))
@@ -165,10 +170,28 @@ export const verbatim = text => text.replace(/\./g, '\\.');
  * «Електронні ресурси». The list is the course's, the same for every group.
  */
 export function literatureSection(config) {
+  // Left-aligned with a hanging number: justified, a long URL stretched its
+  // line into gaps; the text goes in as it is, so no smart typography
+  const item = (text, i) => paragraph(`${i + 1}. ${text}`, { align: 'left', indent: 425, hanging: 425, after: 60 });
   const parts = config.literature.map(({ heading, items }) =>
-    `## ${heading}\n\n` + items.map((item, i) => `${i + 1}. ${verbatim(item)}`).join('\n'));
+    `## ${heading}\n` + raw(items.map(item).join('')));
   return `# РЕКОМЕНДОВАНА ЛІТЕРАТУРА\n\n${parts.join('\n\n')}`;
 }
+
+/**
+ * Captions numbered by unit, as in the samples: «Таблиця 2 — Назва» of lecture
+ * 3 (lab 3) becomes «Таблиця 3.2 – Назва»; the figure caption likewise. Only
+ * the end of the line is taken, never the blank line after it.
+ */
+export function numberCaptions(text, unit) {
+  return text
+    .replace(/^Таблиця (\d+) — /gm, (_, n) => `Таблиця ${unit}.${n} – `)
+    .replace(/^Рисунок (\d+) — /gm, (_, n) => `Рисунок ${unit}.${n} – `)
+    .replace(/^\*Рис\. (\d+)\. (.+?)\*[ \t]*$/gm, (_, n, name) => `Рисунок ${unit}.${n} – ${name}`);
+}
+
+/** «с.38-44» never breaks at its hyphen: a no-break hyphen between digits */
+export const unbrokenRanges = text => text.replace(/(\d)-(\d)/g, '$1\u2011$2');
 
 // --- page layout -----------------------------------------------------------
 

@@ -342,8 +342,8 @@ grep -E "se.sum_exec_runtime|wait_sum" /proc/self/sched
 sudo grep -E "^cpu#|\.nr_running|\.nr_switches" /sys/kernel/debug/sched/debug | head -12
 ```
 
-Порівняння `sum_exec_runtime` і `wait_sum` — найпряміший спосіб показати
-студентам, що «повільно» буває двох різних природ: процес або справді рахує
+Порівняння `sum_exec_runtime` і `wait_sum` — найпряміший спосіб переконатися,
+що «повільно» буває двох різних природ: процес або справді рахує
 довго, або переважно чекає.
 
 ## Завдання для самостійної роботи

@@ -86,12 +86,17 @@ const PROFILES = {
     tableCaption: { before: 160, after: 60, jc: 'center', ind: '<w:ind w:firstLine="0"/>' },
     tableHeaderBold: true,
     pageNumbers: true,
-    pageNumberAlign: 'center'
+    pageNumberAlign: 'center',
+    heading1: { pageBreak: true }
   },
   // nmk — конспект лекцій and пакет СРС of a group (data/nmk/example/): the
   //       bound page of the package, but single spacing as in those samples
   nmk: {
     output: 'nmk-template.docx',
+    // «Лекція N. Тема» / «СРС № N» as in the samples: bold, underlined, at the
+    // paragraph indent; the numbered plan items under it bold at the indent
+    heading1: { pageBreak: true, align: 'both', indent: 709, underline: true },
+    heading2: { align: 'both', indent: 709 },
     line: 240,
     margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
     indent: 709,
@@ -130,11 +135,16 @@ const spacing = (before, after, line) =>
 const border = (side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`;
 const allBorders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('');
 
-// Paragraph style: centered bold section heading ("Теоретичні відомості")
-const sectionHeading = (id, name, before, after) => `
+// Paragraph style: centered bold section heading ("Теоретичні відомості").
+// A profile may reshape a level: `pageBreak` starts every such heading on a
+// new page (a unit of a printed package — a break paragraph between units
+// left a blank page whenever a unit filled its last page), `align` and
+// `indent` move it, `underline` underlines it («Лекція 1. Вступ до ОС» of the
+// samples)
+const sectionHeading = (id, name, before, after, shape = {}) => `
 <w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="FirstParagraph"/><w:qFormat/>
-<w:pPr><w:keepNext/>${spacing(before, after, LINE)}<w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>
-<w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/><w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`;
+<w:pPr><w:keepNext/>${shape.pageBreak ? '<w:pageBreakBefore/>' : ''}${spacing(shape.pageBreak ? 0 : before, after, LINE)}<w:ind w:firstLine="${shape.indent ?? 0}"/><w:jc w:val="${shape.align ?? 'center'}"/></w:pPr>
+<w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/>${shape.underline ? '<w:u w:val="single"/>' : ''}<w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`;
 
 // Paragraph style: left bold subsection heading ("1 Основні поняття", "Крок 1. ...")
 const subHeading = (id, name, before) => `
@@ -172,8 +182,8 @@ const buildStyles = () => ({
 <w:pPr>${spacing(0, 240, LINE)}<w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>
 <w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/><w:caps/><w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`,
 
-  Heading1: sectionHeading('Heading1', 'heading 1', PROFILE.heading.before, PROFILE.heading.after),
-  Heading2: sectionHeading('Heading2', 'heading 2', PROFILE.heading.before, PROFILE.heading.after),
+  Heading1: sectionHeading('Heading1', 'heading 1', PROFILE.heading.before, PROFILE.heading.after, PROFILE.heading1),
+  Heading2: sectionHeading('Heading2', 'heading 2', PROFILE.heading.before, PROFILE.heading.after, PROFILE.heading2),
   Heading3: subHeading('Heading3', 'heading 3', 140),
   Heading4: subHeading('Heading4', 'heading 4', 120),
   Heading5: subHeading('Heading5', 'heading 5', 120),

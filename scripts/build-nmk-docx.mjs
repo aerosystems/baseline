@@ -27,6 +27,7 @@
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { spawnSync } from 'child_process';
 import { dirname, join } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath } from 'url';
@@ -34,7 +35,7 @@ import { fileURLToPath } from 'url';
 import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
-  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection,
+  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
 import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
@@ -71,10 +72,12 @@ const KINDS = {
 
 // Sections whose heading means nothing on paper: their text stays, the
 // heading goes
-const UNPRINTED_HEADINGS = /^(Hook|Захоплюючий вступ)$/;
+// («Hook / Захоплюючий вступ» too: every part of the heading is checked)
+const UNPRINTED_PART = /^(Hook|Захоплюючий вступ)$/i;
+const unprinted = heading => heading.split('/').every(part => UNPRINTED_PART.test(part.trim()));
 
 const RECOMMENDATION =
-  'при вивченні теми дотримуватися плану, що наданий. Для закріплення матеріалу відповісти на питання самоконтролю.';
+  'при вивченні теми дотримуватися плану, що наданий; виконати завдання для самостійної роботи. Для закріплення матеріалу відповісти на питання самоконтролю.';
 const PART_RECOMMENDATION =
   'теоретичний матеріал теми опрацювати за конспектом лекцій і джерелами, дотримуючись плану; виконати завдання для самостійної роботи; для закріплення матеріалу відповісти на питання самоконтролю.';
 
@@ -95,22 +98,35 @@ function lessonsByTopic(courseDir, programId) {
   return byTopic;
 }
 
-/** A path of the site (/baseline/x.svg) becomes the file it is served from */
-const sitePaths = text => text.replace(/\]\(\/baseline\/([^)\s]+)\)/g, (_, file) => `](public/${file})`);
-
 /**
- * Captions numbered by unit, as in the samples: «Таблиця 2 — Назва» of lecture
- * 3 becomes «Таблиця 3.2 – Назва»; the figure caption likewise.
+ * An image of the site (/baseline/x.svg) becomes the file it is served from;
+ * an SVG is set to PNG first, which every version of Word shows (Word 2013
+ * shows an empty frame for an SVG without a fallback). The alt text goes: the
+ * caption is the «Рисунок N.M» line under the image, not a second one.
  */
-function numberCaptions(text, unit) {
-  return text
-    .replace(/^Таблиця (\d+) — /gm, (_, n) => `Таблиця ${unit}.${n} – `)
-    .replace(/^Рисунок (\d+) — /gm, (_, n) => `Рисунок ${unit}.${n} – `)
-    .replace(/^\*Рис\. (\d+)\. (.+?)\*\s*$/gm, (_, n, name) => `Рисунок ${unit}.${n} – ${name}`);
+const IMAGE_DIR = join(tmpdir(), 'nmk-images');
+function printedImage(file) {
+  const source = join(ROOT_DIR, 'public', file);
+  if (!file.endsWith('.svg')) return source;
+  mkdirSync(IMAGE_DIR, { recursive: true });
+  const target = join(IMAGE_DIR, file.replace(/\//g, '_').replace(/\.svg$/, '.png'));
+  const result = spawnSync('magick', ['-density', '200', source, target], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`cannot set ${file} to PNG (ImageMagick): ${result.stderr}`);
+  return target;
+}
+const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, (_, file) => `![](${printedImage(file)})`);
+
+// Pictographs and the variation selector after them: they print as boxes.
+// ▶ and ◀ are Extended_Pictographic too but Courier New has them, and inside
+// code the strip would shorten a line of an ASCII frame; so code is left alone
+const EMOJI = /(?![\u25B6\u25C0])[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
+function withoutEmoji(text) {
+  return text.split(/(^```[\s\S]*?^```[ \t]*$)/m).map((part, i) => i % 2 ? part : part.replace(EMOJI, '')).join('');
 }
 
-// Pictographs and the variation selector after them: they print as boxes
-const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
+// A lecture-room prompt reads, in a document for self-study and in the
+// конспект, as a question to think over
+const forPrint = text => text.replace(/\*\*Запитання до аудиторії:?\*\*:?/g, '**Питання для роздумів:**');
 
 /** One heading level lower: the lesson's ### become ####, its #### become ##### */
 const demote = text => text.replace(/^(#{3,5}) /gm, '#$1 ');
@@ -128,27 +144,26 @@ function lessonBody(lesson, data, body, unit) {
     if (i === 0 && intro) parts.push(intro);
     for (const section of main.slice(next, next + counts[i])) {
       const heading = section.heading.replace(EMOJI, '').trim();
-      if (!UNPRINTED_HEADINGS.test(heading)) parts.push(`### ${heading}`);
+      if (!unprinted(heading)) parts.push(`### ${heading}`);
       parts.push(demote(section.text.trim()));
     }
     next += counts[i];
   });
-  return numberCaptions(sitePaths(parts.join('\n\n')), unit).replace(EMOJI, '');
+  return forPrint(withoutEmoji(numberCaptions(sitePaths(parts.join('\n\n')), unit)));
 }
 
 /** The self-study tasks of a lesson, without their heading */
 function tasksOf(body) {
   const section = sections(body).find(s => s.heading.trim() === TASKS_HEADING);
-  return section.text.trim().replace(EMOJI, '');
+  return withoutEmoji(section.text.trim());
 }
 
 /** A topic title as printed: straight quotes of the programme become «ялинки» */
-const printedTitle = title => title.replace(/"([^"]+)"/g, '«$1»');
+const printedTitle = title => title.replace(/"([^"]+)"/g, '«$1»').replace(/'/g, '’');
 
 const numbered = items => items.map((item, i) => `${i + 1}. ${item}`).join('\n');
-const bulleted = items => items.map(item => `- ${item}`).join('\n');
 const label = text => `[**${text}**]{.underline}`;
-const references = literature => [].concat(literature ?? []).join('; ');
+const references = literature => unbrokenRanges([].concat(literature ?? []).join('; '));
 
 // --- units -----------------------------------------------------------------
 
@@ -158,7 +173,7 @@ function lectureUnit(number, topic, lesson) {
     `# Лекція ${number}. ${topic.title}`,
     `• ${label('Мета:')} **${data.goal}**`,
     `• ${label('План проведення лекції:')}`,
-    bulleted(data.plan),
+    numbered(data.plan),
     lessonBody(lesson, data, body, number),
     `• ${label('Питання для самоконтролю:')}`,
     numbered(data.selfCheck),
@@ -186,7 +201,7 @@ function srsUnit(number, topic, lesson, lecture) {
       ...head,
       `• ${label('Методичні рекомендації (вказівки) до самостійного вивчення:')} ${PART_RECOMMENDATION}`,
       `• ${label('План:')}`,
-      bulleted(data.plan),
+      numbered(data.plan),
       `Теоретичний матеріал теми викладено в конспекті лекцій: лекція ${lecture.number} «${lecture.title}».`,
       ...tail
     ].join('\n\n');
@@ -195,7 +210,7 @@ function srsUnit(number, topic, lesson, lecture) {
     ...head,
     `• ${label('Методичні рекомендації (вказівки) до самостійного вивчення:')} ${RECOMMENDATION}`,
     `• ${label('План:')}`,
-    bulleted(data.plan),
+    numbered(data.plan),
     lessonBody(lesson, data, body, number),
     ...tail
   ].join('\n\n');
@@ -242,7 +257,7 @@ function build(courseDir, programId, kindName) {
     const moduleId = id.split('.')[0];
     if (moduleId !== module) {
       module = moduleId;
-      entries.push({ module: `Модуль ${moduleId}. ${themes.modules[moduleId] ?? ''}`.trim() });
+      entries.push({ module: printedTitle(`Модуль ${moduleId}. ${themes.modules[moduleId] ?? ''}`.trim()) });
     }
     const lesson = lessons[id];
     if (kindName === 'lectures') {
@@ -258,11 +273,11 @@ function build(courseDir, programId, kindName) {
   const markdown = withPages => [
     raw(
       titlePage(config, program, kind.title) + PAGE_BREAK +
-      reversePage(config, program, kind.phrase) + PAGE_BREAK +
-      contentsPage(kind.contents, kind.headers, withPages) + PAGE_BREAK
+      reversePage(config, program, kind.phrase, { line: 240 }) + PAGE_BREAK +
+      contentsPage(kind.contents, kind.headers, withPages)
     ),
-    ...units.flatMap((unit, i) => i === 0 ? [unit] : [raw(PAGE_BREAK), unit]),
-    raw(PAGE_BREAK),
+    // Every unit heading and the literature start a page by their style
+    ...units,
     literatureSection(config)
   ].join('\n\n');
 

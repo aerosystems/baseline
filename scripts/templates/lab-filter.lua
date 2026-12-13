@@ -44,6 +44,17 @@ function Quoted(quoted)
   return inlines
 end
 
+--- A pipe inside code in a pipe table is written `a \\| b` in the markdown, so
+--- that the table does not split there; GitHub reads it as «|», Pandoc keeps
+--- the backslash, and «dir /s /b \\| find» went to print as it stood
+function Code(code)
+  if code.text:find('\\|', 1, true) then
+    code.text = code.text:gsub('\\|', '|')
+    return code
+  end
+  return nil
+end
+
 --- "Таблиця 1 — Відповідність команд" (or "Таблиця 3.1 – …" in the НМК
 --- documents, numbered by lecture) → centred caption above the table
 function Para(para)

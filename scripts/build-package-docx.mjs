@@ -38,7 +38,7 @@ import { fileURLToPath } from 'url';
 import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
-  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection,
+  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, unbrokenRanges,
   paragraph, raw, reversePage, titlePage
 } from './lib/package.mjs';
 
@@ -132,7 +132,7 @@ function labSection(lab, title, criteria, literature) {
   const cut = body.search(/^## Критерії оцінювання\s*$/m);
   if (cut === -1) throw new Error(`${lab.key}: no "## Критерії оцінювання" section to replace`);
 
-  const text = packageText(body.slice(0, cut).trimEnd())
+  const text = numberCaptions(packageText(body.slice(0, cut).trimEnd()), lab.number)
     .replace(/^\*\*Тривалість:\*\*.*$/m, `**Тривалість:** ${academicHours(lab.hours)}.`);
 
   if (!literature) throw new Error(`lab ${lab.number}: no literature in the package config`);
@@ -142,7 +142,7 @@ function labSection(lab, title, criteria, literature) {
     `**Тема:** ${title}`,
     text,
     `**Критерії оцінювання:** ${criteria}`,
-    `**Література:** ${literature}.`
+    `**Література:** ${unbrokenRanges(literature)}.`
   ].join('\n\n');
 }
 
@@ -195,12 +195,11 @@ function build(courseDir, programId) {
     raw(
       titlePage(config, program, 'ПАКЕТ ЛАБОРАТОРНИХ РОБІТ') + PAGE_BREAK +
       reversePage(config, program, 'Пакет лабораторних робіт') + PAGE_BREAK +
-      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'Сторінка'], withPages) + PAGE_BREAK
+      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'Сторінка'], withPages)
     ),
     safetySection(config),
-    ...labs.flatMap(lab => [raw(PAGE_BREAK),
-      labSection(lab, titleOf(lab), config.labCriteria, config.labLiterature[lab.key])]),
-    raw(PAGE_BREAK),
+    // Every lab heading and the literature start a page by their style
+    ...labs.map(lab => labSection(lab, titleOf(lab), config.labCriteria, config.labLiterature[lab.key])),
     literatureSection(config)
   ].join('\n\n');
 
