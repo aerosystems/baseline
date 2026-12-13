@@ -33,12 +33,13 @@ const escape = value => String(value)
  * One paragraph of the title pages. Sizes are in points, spacing in twips.
  * The runs are [text, { bold, underline, size }] pairs, or one string.
  */
-export function paragraph(runs, { align = 'left', size = 14, before = 0, after = 0, line = 240, indent = 0, firstLine = 0, hanging = 0, keepNext = false } = {}) {
+export function paragraph(runs, { align = 'left', size = 14, before = 0, after = 0, line = 240, indent = 0, firstLine = 0, hanging = 0, keepNext = false, pageBreakBefore = false } = {}) {
   const list = typeof runs === 'string' ? [[runs, {}]] : runs;
   const props = (style = {}) => {
     const sz = (style.size ?? size) * 2;
     return '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' +
       (style.bold ? '<w:b/><w:bCs/>' : '') +
+      (style.italic ? '<w:i/><w:iCs/>' : '') +
       (style.underline ? '<w:u w:val="single"/>' : '') +
       `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>`;
   };
@@ -47,6 +48,7 @@ export function paragraph(runs, { align = 'left', size = 14, before = 0, after =
 
   return '<w:p><w:pPr>' +
     (keepNext ? '<w:keepNext/>' : '') +
+    (pageBreakBefore ? '<w:pageBreakBefore/>' : '') +
     `<w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>` +
     `<w:ind w:left="${indent}" ${hanging ? `w:hanging="${hanging}"` : `w:firstLine="${firstLine}"`}/><w:jc w:val="${align}"/>` +
     `${props()}</w:pPr>${text}</w:p>`;
@@ -71,9 +73,18 @@ export function plainTable(widths, rows) {
     '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>' +
     `</w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` +
     rows.map(cells => {
-      // A row of one cell spans the whole width (a module heading)
-      if (cells.length === 1) return `<w:tr>${cell(widths.reduce((a, b) => a + b, 0), cells[0], widths.length)}</w:tr>`;
-      return `<w:tr>${cells.map((content, i) => cell(widths[i], content)).join('')}</w:tr>`;
+      // A row of one cell spans the whole width (a module heading); a cell
+      // { content, span } spans that many columns
+      if (cells.length === 1 && typeof cells[0] === 'string') {
+        return `<w:tr>${cell(widths.reduce((a, b) => a + b, 0), cells[0], widths.length)}</w:tr>`;
+      }
+      let column = 0;
+      return `<w:tr>${cells.map(item => {
+        const { content, span = 1 } = typeof item === 'string' ? { content: item } : item;
+        const width = widths.slice(column, column + span).reduce((a, b) => a + b, 0);
+        column += span;
+        return cell(width, content, span);
+      }).join('')}</w:tr>`;
     }).join('') +
     '</w:tbl>';
 }
@@ -119,41 +130,38 @@ export function reversePage(config, program, subjectPhrase, { line = 360 } = {})
       `програми підготовки фахового молодшого бакалавра зі спеціальності ${program.specialty} за ОПП ` +
       `«${program.opp}» та програми навчальної дисципліни.`, body),
     blank(3),
-    paragraph([['Укладач: ', {}], [config.author, {}]], { line }),
+    paragraph([['Укладач: ', {}], [config.author, {}]], { line, firstLine: 709 }),
     blank(3),
     paragraph(
       `${subjectPhrase} розглянуто та схвалено на засіданні циклової комісії ` +
       `${config.commission} ${config.collegeShort}`, body),
     blank(),
-    paragraph(`Протокол від ${config.approval.date} № ${config.approval.number}`, { line }),
+    paragraph(`Протокол від ${config.approval.date} № ${config.approval.number}`, { line, firstLine: 709 }),
     blank(2),
-    paragraph(`Голова циклової комісії: _______________ ${config.approval.head}`, { line })
+    paragraph(`Голова циклової комісії: _______________ ${config.approval.head}`, { line, firstLine: 709 })
   ].join('');
 }
 
 /**
  * The contents table: a header row, then entries { number, title, page } and
- * module rows { module: title } in bold across the whole width
+ * module rows { module: title } in bold across the whole width. An entry
+ * without a number (the literature) spans the number and title columns, as
+ * in the samples. `first` is the width of the number column: «Лабораторна
+ * робота» needs 4 cm, «№12» of a lecture 2 cm.
  */
-export function contentsPage(title, headers, entries) {
-  const cellText = (text, { bold = false, align = 'left' } = {}) =>
-    paragraph([[text, { bold }]], { line: 240, after: 20, align });
-  const row = (number, text, page, bold = false) => [
-    cellText(number, { bold }),
-    cellText(text, { bold, align: bold ? 'center' : 'left' }),
-    cellText(page === undefined ? '' : String(page), { bold, align: 'right' })
-  ];
-  // The first column holds «Лабораторна робота» on one line; the header row
-  // is regular, as in the samples
-  const first = 2268;
-  const last = 1134;
-  const header = headers.map((text, i) => cellText(text, { align: i === 2 ? 'right' : i === 1 ? 'center' : 'left' }));
+export function contentsPage(title, headers, entries, { first = 1134 } = {}) {
+  const cellText = (text, { bold = false, align = 'left', size = 14 } = {}) =>
+    paragraph([[text, { bold, size }]], { line: 240, after: 20, align });
+  const last = 1418;
+  const middle = TEXT_WIDTH - first - last;
+  const header = headers.map((text, i) => cellText(text, { align: i === 2 ? 'right' : i === 1 ? 'center' : 'left', size: 12 }));
+  const row = entry => entry.number
+    ? [cellText(entry.number), cellText(entry.title), cellText(entry.page === undefined ? '' : String(entry.page), { align: 'right' })]
+    : [{ content: cellText(entry.title), span: 2 }, cellText(entry.page === undefined ? '' : String(entry.page), { align: 'right' })];
   return paragraph([[title, { bold: true }]], { align: 'center', after: 240 }) +
-    plainTable([first, TEXT_WIDTH - first - last, last], [
+    plainTable([first, middle, last], [
       header,
-      ...entries.map(entry => entry.module
-        ? [cellText(entry.module, { bold: true, align: 'center' })]
-        : row(entry.number ?? '', entry.title, entry.page))
+      ...entries.map(entry => entry.module ? [cellText(entry.module, { bold: true, align: 'center' })] : row(entry))
     ]);
 }
 
@@ -172,10 +180,14 @@ export const verbatim = text => text.replace(/\./g, '\\.');
 export function literatureSection(config) {
   // Left-aligned with a hanging number: justified, a long URL stretched its
   // line into gaps; the text goes in as it is, so no smart typography
+  // Headings centred and bold as in the samples, whatever the heading styles
+  // of the document are
   const item = (text, i) => paragraph(`${i + 1}. ${text}`, { align: 'left', indent: 425, hanging: 425, after: 60 });
-  const parts = config.literature.map(({ heading, items }) =>
-    `## ${heading}\n` + raw(items.map(item).join('')));
-  return `# РЕКОМЕНДОВАНА ЛІТЕРАТУРА\n\n${parts.join('\n\n')}`;
+  const heading = text => paragraph([[text, { bold: true }]], { align: 'center', before: 240, after: 120, keepNext: true });
+  return raw(
+    paragraph([['РЕКОМЕНДОВАНА ЛІТЕРАТУРА', { bold: true }]], { align: 'center', after: 240, pageBreakBefore: true, keepNext: true }) +
+    config.literature.map(({ heading: title, items }) => heading(title) + items.map(item).join('')).join('')
+  );
 }
 
 /**
@@ -191,7 +203,11 @@ export function numberCaptions(text, unit) {
 }
 
 /** «с.38-44» never breaks at its hyphen: a no-break hyphen between digits */
-export const unbrokenRanges = text => text.replace(/(\d)-(\d)/g, '$1\u2011$2');
+export const unbrokenRanges = text => text
+  .replace(/(\d)-(\d)/g, '$1\u2011$2')
+  // «220–230 В»: a dash range does not break either (word joiners around it)
+  .replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')
+  .replace(/(Л[ДЕ]?\d+), с\./g, '$1,\u00A0с.');
 
 // --- page layout -----------------------------------------------------------
 

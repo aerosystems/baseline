@@ -151,6 +151,8 @@ function safetySection(config) {
   const template = readFileSync(join(PACKAGES_DIR, config.safety.template), 'utf8')
     .replace(/<!--[\s\S]*?-->\s*/, '')
     .replace(/\{\{room\}\}/g, config.safety.room);
+  // ranges such as «220–230 В» stay on one line
+  const text = unbrokenRanges(template);
   const title =
     `Інструкція з охорони праці для здобувачів освіти під час виконання лабораторних робіт ` +
     `з навчальної дисципліни «${config.discipline}» у ${config.safety.room}`;
@@ -158,7 +160,7 @@ function safetySection(config) {
   return '# ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ\n' +
     raw(approvalBlock(config.safety, config.year) +
       paragraph([[title, { bold: true }]], { align: 'center', after: 240, line: 360 })) +
-    '\n' + template.trim();
+    '\n' + text.trim();
 }
 
 // --- build -----------------------------------------------------------------
@@ -195,7 +197,7 @@ function build(courseDir, programId) {
     raw(
       titlePage(config, program, 'ПАКЕТ ЛАБОРАТОРНИХ РОБІТ') + PAGE_BREAK +
       reversePage(config, program, 'Пакет лабораторних робіт') + PAGE_BREAK +
-      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'Сторінка'], withPages)
+      contentsPage('Перелік лабораторних робіт', ['Лабораторна робота', 'Тема', 'сторінка'], withPages, { first: 2268 })
     ),
     safetySection(config),
     // Every lab heading and the literature start a page by their style

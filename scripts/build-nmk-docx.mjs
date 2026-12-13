@@ -35,7 +35,7 @@ import { fileURLToPath } from 'url';
 import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
-  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, unbrokenRanges,
+  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, paragraph, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
 import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
@@ -58,7 +58,7 @@ const KINDS = {
     file: 'Конспект_лекцій',
     table: 'lecture',
     contents: 'Перелік лекцій',
-    headers: ['Лекція', 'Назва теми лекції', 'Сторінка']
+    headers: ['Лекція', 'Назва теми лекції', 'сторінка']
   },
   srs: {
     title: ['ПАКЕТ МЕТОДИЧНОГО ЗАБЕЗПЕЧЕННЯ', 'САМОСТІЙНОЇ РОБОТИ СТУДЕНТІВ'],
@@ -66,7 +66,7 @@ const KINDS = {
     file: 'Пакет_СРС',
     table: 'self-study',
     contents: 'Перелік методичних матеріалів для СРС',
-    headers: ['СРС', 'Назва теми', 'Сторінка']
+    headers: ['СРС', 'Назва теми', 'сторінка']
   }
 };
 
@@ -116,12 +116,19 @@ function printedImage(file) {
 }
 const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, (_, file) => `![](${printedImage(file)})`);
 
-// Pictographs and the variation selector after them: they print as boxes.
-// ▶ and ◀ are Extended_Pictographic too but Courier New has them, and inside
-// code the strip would shorten a line of an ASCII frame; so code is left alone
-const EMOJI = /(?![\u25B6\u25C0])[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
+// Pictographs and the variation selector after them: they print as boxes,
+// or Word takes them from a colour emoji font. Outside code they go; inside
+// code a pictograph keeps its column (an ASCII frame stays aligned) as a
+// character Courier New has: ▶ ◀ as ► ◄ (U+25BA, U+25C4), the rest as ASCII
+const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
+const CODE_GLYPHS = { '▶': '►', '◀': '◄', '✅': '+', '✔': '+', '❌': 'x', '✖': 'x', '⚠': '!', '📁': '#', '📂': '#' };
+const codeGlyphs = code => code
+  .replace(/[\u{FE0F}\u{200D}]/gu, '')
+  .replace(/\p{Extended_Pictographic}/gu, glyph => CODE_GLYPHS[glyph] ?? '*');
 function withoutEmoji(text) {
-  return text.split(/(^```[\s\S]*?^```[ \t]*$)/m).map((part, i) => i % 2 ? part : part.replace(EMOJI, '')).join('');
+  return text.split(/(^```[\s\S]*?^```[ \t]*$)/m)
+    .map((part, i) => i % 2 ? codeGlyphs(part) : part.replace(EMOJI, ''))
+    .join('');
 }
 
 // A lecture-room prompt reads, in a document for self-study and in the
@@ -161,8 +168,26 @@ function tasksOf(body) {
 /** A topic title as printed: straight quotes of the programme become «ялинки» */
 const printedTitle = title => title.replace(/"([^"]+)"/g, '«$1»').replace(/'/g, '’');
 
+/**
+ * A label line of a unit («• Мета: …», «• План проведення лекції:») as its own
+ * paragraph that keeps with the next one, so a label never stays alone at
+ * the foot of a page. The runs are [text, { bold, underline, italic }].
+ */
+const labelLine = runs => raw(paragraph(runs, { align: 'both', firstLine: 709, keepNext: true }));
+
+/** A unit heading set as in the samples: «СРС № N» centred, bold, underlined */
+const centredHeading = text => raw(paragraph([[text, { bold: true, underline: true }]],
+  { align: 'center', before: 0, after: 120, keepNext: true, pageBreakBefore: true }));
+
+/**
+ * The questions for self-control, numbered as a list is, with the last one
+ * kept with the source line after it: the source never stands alone at the
+ * top of a page
+ */
+const questions = items => raw(items.map((item, i) => paragraph(`${i + 1}. ${item}`,
+  { align: 'both', indent: LAYOUT.list.left, hanging: LAYOUT.list.hanging, keepNext: i === items.length - 1 })).join(''));
+
 const numbered = items => items.map((item, i) => `${i + 1}. ${item}`).join('\n');
-const label = text => `[**${text}**]{.underline}`;
 const references = literature => unbrokenRanges([].concat(literature ?? []).join('; '));
 
 // --- units -----------------------------------------------------------------
@@ -171,46 +196,49 @@ function lectureUnit(number, topic, lesson) {
   const { data, body } = parseFrontmatter(readFileSync(lesson.path, 'utf8'));
   return [
     `# Лекція ${number}. ${topic.title}`,
-    `• ${label('Мета:')} **${data.goal}**`,
-    `• ${label('План проведення лекції:')}`,
+    labelLine([['• ', {}], ['Мета:', { bold: true, underline: true }], [' ' + data.goal, { bold: true }]]),
+    labelLine([['• ', {}], ['План проведення лекції:', { bold: true, underline: true }]]),
     numbered(data.plan),
     lessonBody(lesson, data, body, number),
-    `• ${label('Питання для самоконтролю:')}`,
-    numbered(data.selfCheck),
-    `• ${label('Джерела:')} ${references(topic.literature)}`
+    labelLine([['• ', {}], ['Питання для самоконтролю:', { bold: true, underline: true }]]),
+    questions(data.selfCheck),
+    labelLine([['• ', {}], ['Джерела:', { bold: true, underline: true }], [' ' + references(topic.literature), {}]])
   ].join('\n\n');
 }
 
 function srsUnit(number, topic, lesson, lecture) {
   const { data, body } = parseFrontmatter(readFileSync(lesson.path, 'utf8'));
+  // Labels as in the sample: «Тема» underlined, the recommendation and the
+  // plan bold, the source bold italic and underlined
   const head = [
-    `# СРС № ${number}`,
-    `**Тема:** **${topic.title}**`
+    centredHeading(`СРС № ${number}`),
+    labelLine([['Тема', { bold: true, underline: true }], [': ', { bold: true }], [topic.title, { bold: true }]])
   ];
+  const recommendation = text =>
+    labelLine([['• ', {}], ['Методичні рекомендації (вказівки) до самостійного вивчення:', { bold: true }], [' ' + text, {}]]);
+  const plan = [labelLine([['• ', {}], ['План:', { bold: true }]]), numbered(data.plan)];
   const tail = [
-    `• ${label('Завдання для самостійної роботи:')}`,
+    labelLine([['• ', {}], ['Завдання для самостійної роботи:', { bold: true, underline: true }]]),
     tasksOf(body),
-    `• ${label('Перелік питань для самоконтролю:')}`,
-    numbered(data.selfCheck),
-    `• ***Джерело інформації:*** ${references(topic.literature)}`
+    labelLine([['• ', {}], ['Перелік питань для самоконтролю:', { bold: true, underline: true }]]),
+    questions(data.selfCheck),
+    labelLine([['• ', {}], ['Джерело інформації:', { bold: true, italic: true, underline: true }], [' ' + references(topic.literature), {}]])
   ];
 
   if (lecture) {
     // The group hears this topic as a lecture: its text is in the конспект
     return [
       ...head,
-      `• ${label('Методичні рекомендації (вказівки) до самостійного вивчення:')} ${PART_RECOMMENDATION}`,
-      `• ${label('План:')}`,
-      numbered(data.plan),
+      recommendation(PART_RECOMMENDATION),
+      ...plan,
       `Теоретичний матеріал теми викладено в конспекті лекцій: лекція ${lecture.number} «${lecture.title}».`,
       ...tail
     ].join('\n\n');
   }
   return [
     ...head,
-    `• ${label('Методичні рекомендації (вказівки) до самостійного вивчення:')} ${RECOMMENDATION}`,
-    `• ${label('План:')}`,
-    numbered(data.plan),
+    recommendation(RECOMMENDATION),
+    ...plan,
     lessonBody(lesson, data, body, number),
     ...tail
   ].join('\n\n');
@@ -274,7 +302,7 @@ function build(courseDir, programId, kindName) {
     raw(
       titlePage(config, program, kind.title) + PAGE_BREAK +
       reversePage(config, program, kind.phrase, { line: 240 }) + PAGE_BREAK +
-      contentsPage(kind.contents, kind.headers, withPages)
+      contentsPage(kind.contents, kind.headers, withPages, { first: 1134 })
     ),
     // Every unit heading and the literature start a page by their style
     ...units,

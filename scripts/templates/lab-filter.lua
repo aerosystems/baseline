@@ -44,6 +44,66 @@ function Quoted(quoted)
   return inlines
 end
 
+--- Column widths from what the columns hold. Pandoc takes them from the
+--- dashes of the separator row whenever a row is longer than a line, and a
+--- column of short words then came out wide while a column of sentences was
+--- squeezed until words broke («сполученн/я», «SIGTE/RM», «1/0»). A column
+--- gets at least the room of its longest word (and «№» of its two-digit
+--- numbers); the rest of the width goes to the columns by how much text
+--- they hold.
+local function cell_texts(rows, column)
+  local texts = {}
+  for _, row in ipairs(rows) do
+    local cell = row.cells[column]
+    if cell then texts[#texts + 1] = pandoc.utils.stringify(cell.contents) end
+  end
+  return texts
+end
+
+function Table(tbl)
+  local count = #tbl.colspecs
+  if count < 2 then return nil end
+  local rows = {}
+  for _, row in ipairs(tbl.head.rows) do rows[#rows + 1] = row end
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.body) do rows[#rows + 1] = row end
+  end
+
+  local minimum, weight = {}, {}
+  for column = 1, count do
+    local word, total = 2, 0
+    for _, text in ipairs(cell_texts(rows, column)) do
+      for token in text:gmatch('%S+') do
+        local length = utf8.len(token) or #token
+        if length > word then word = length end
+      end
+      local length = utf8.len(text) or #text
+      if length > total then total = length end
+    end
+    minimum[column] = word + 1
+    weight[column] = math.max(word + 1, math.min(total, 60))
+  end
+
+  local sum_min, sum_weight = 0, 0
+  for column = 1, count do
+    sum_min = sum_min + minimum[column]
+    sum_weight = sum_weight + weight[column]
+  end
+  -- Shares of the width: the minimum where all minima fit, the rest by weight
+  for column = 1, count do
+    local share
+    if sum_min >= sum_weight then
+      share = minimum[column] / sum_min
+    else
+      share = weight[column] / sum_weight
+      local floor = minimum[column] / sum_weight
+      if share < floor then share = floor end
+    end
+    tbl.colspecs[column] = { tbl.colspecs[column][1], share }
+  end
+  return tbl
+end
+
 --- A pipe inside code in a pipe table is written `a \\| b` in the markdown, so
 --- that the table does not split there; GitHub reads it as «|», Pandoc keeps
 --- the backslash, and «dir /s /b \\| find» went to print as it stood

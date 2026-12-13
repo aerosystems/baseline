@@ -71,8 +71,6 @@ Windows Terminal об'єднує CMD, PowerShell і, за наявності, WS
 
 **Запуск:** `Win+R` → `cmd` або `powershell`; `Win+X` → Terminal. Комбінація `Ctrl+Shift+Enter` замість Enter запускає оболонку з правами адміністратора.
 
-#### Основні команди
-
 Таблиця 1 — Відповідність основних команд CMD і PowerShell
 
 | Призначення | CMD | PowerShell |

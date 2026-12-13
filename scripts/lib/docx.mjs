@@ -176,14 +176,14 @@ export function formatTable(table, { align, headerAlign, rowHeight } = {}) {
     const header = /<w:tblHeader\b/.test(inner);
     let cells = paragraph(inner, header && headerAlign ? [['jc', `<w:jc w:val="${headerAlign}"/>`]] : []);
 
-    if (rowHeight) {
-      const height = `<w:trHeight w:val="${rowHeight}"/>`;
-      cells = cells.includes('<w:trPr>')
-        ? cells.replace('<w:trPr>', `<w:trPr>${height}`)
-        : cells.includes('<w:trPr />') || cells.includes('<w:trPr/>')
-          ? cells.replace(/<w:trPr\s*\/>/, `<w:trPr>${height}</w:trPr>`)
-          : `<w:trPr>${height}</w:trPr>${cells}`;
-    }
+    // A row is never split between pages: half a row on each page reads as two
+    // rows, and the header repeats above the second half
+    const rowProperties = '<w:cantSplit/>' + (rowHeight ? `<w:trHeight w:val="${rowHeight}"/>` : '');
+    cells = cells.includes('<w:trPr>')
+      ? cells.replace('<w:trPr>', `<w:trPr>${rowProperties}`)
+      : cells.includes('<w:trPr />') || cells.includes('<w:trPr/>')
+        ? cells.replace(/<w:trPr\s*\/>/, `<w:trPr>${rowProperties}</w:trPr>`)
+        : `<w:trPr>${rowProperties}</w:trPr>${cells}`;
     return `<w:tr>${cells}</w:tr>`;
   });
 
@@ -328,14 +328,19 @@ export function limitFigureHeight(document, maxHeight) {
  * looks for it — because a table style is another thing those previewers skip.
  */
 // Listings up to this many lines are kept on one page
-const MAX_UNSPLIT_LISTING = 40;
+const MAX_UNSPLIT_LISTING = 25;
 
 function formatListings(document, { line, lineRule, width, borders, fill, cellMargins }) {
   // A table carries no spacing of its own, so the air above and below the frame
   // is an empty paragraph of an exact height
-  const spacer =
-    '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>' +
-    '<w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:pPr></w:p>';
+  // The one above keeps with the listing, or it would break the keep-with-next
+  // chain of a heading right before the listing and leave the heading alone at
+  // the foot of a page
+  const spacerProps = keep =>
+    `<w:pPr>${keep ? '<w:keepNext/>' : ''}<w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>` +
+    '<w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:pPr>';
+  const spacerAbove = `<w:p>${spacerProps(true)}</w:p>`;
+  const spacer = `<w:p>${spacerProps(false)}</w:p>`;
 
   return document.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, paragraph => {
     if (!paragraph.includes('w:val="SourceCode"')) return paragraph;
@@ -362,7 +367,7 @@ function formatListings(document, { line, lineRule, width, borders, fill, cellMa
     // lines, as before.
     const row = codeLines.length <= MAX_UNSPLIT_LISTING ? '<w:tr><w:trPr><w:cantSplit/></w:trPr>' : '<w:tr>';
 
-    return spacer +
+    return spacerAbove +
       '<w:tbl><w:tblPr><w:tblStyle w:val="SourceCodeTable"/>' +
       `<w:tblW w:type="dxa" w:w="${width}"/><w:tblInd w:w="0" w:type="dxa"/>` +
       `${borders}${fill}<w:tblLayout w:type="fixed"/>${cellMargins}` +
