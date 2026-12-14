@@ -306,7 +306,7 @@ std::string generateTotp(const std::vector<unsigned char>& secret,
 │                                                                     │
 │   Клієнт                                    Сервер                  │
 │     │                                         │                     │
-│     │  "Хочу увійти як Alice"                │                      │
+│     │  "Хочу увійти як Alice"                 │                     │
 │     │ ────────────────────────────────────────►                     │
 │     │                                         │                     │
 │     │  Challenge: R (випадкове число)         │                     │

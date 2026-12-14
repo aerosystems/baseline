@@ -37,9 +37,11 @@ export function paragraph(runs, { align = 'left', size = 14, before = 0, after =
   const list = typeof runs === 'string' ? [[runs, {}]] : runs;
   const props = (style = {}) => {
     const sz = (style.size ?? size) * 2;
-    return '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>' +
+    const font = style.math ? 'Cambria Math' : 'Times New Roman';
+    return `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/>` +
       (style.bold ? '<w:b/><w:bCs/>' : '') +
       (style.italic ? '<w:i/><w:iCs/>' : '') +
+      (style.vertAlign ? `<w:vertAlign w:val="${style.vertAlign}"/>` : '') +
       (style.underline ? '<w:u w:val="single"/>' : '') +
       `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>`;
   };
@@ -366,44 +368,68 @@ const CODE_GLYPHS = {
   'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k', 'ₘ': 'm', 'ⱼ': 'j', '₋': '-', '₊': '+',
   '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9'
 };
-const SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', 'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd' };
-const FRAME = /[│║┃|]\s*$/;
+const SUPERSCRIPT = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+',
+  'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd', 'ⁱ': 'i', 'ᵃ': 'a', 'ᵇ': 'b', 'ᵗ': 't', 'ᵠ': 'φ', '⁽': '(', '⁾': ')'
+};
+const BORDER = /[│║┃|]/;
+const CODE_PATTERN = /[\u{FE0F}\u{200D}]|[①-⑨]|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱᵃᵇᵗᵠ⁽⁾]+|\p{Extended_Pictographic}|[▣▢⊞⊕⊙␣⋮‖▏╱╲╳╭╮╰╯ᵢₙₖₘⱼ₋₊₀-₉✓✗]/gu;
 
-/** One line of code with its characters replaced, its frame kept in line */
-function codeLine(line) {
-  const replaced = line
-    .replace(/[\u{FE0F}\u{200D}]/gu, '')
-    .replace(/[\u2460-\u2468]/gu, glyph => String(glyph.codePointAt(0) - 0x245f))
-    // 2²⁰ → 2^20: the superscripts of a power as one exponent
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈ]+/gu, run => '^' + [...run].map(c => SUPERSCRIPT[c]).join(''))
-    .replace(/\p{Extended_Pictographic}|[▣▢⊞⊕⊙␣⋮‖▏╱╲╳╭╮╰╯ᵢₙₖₘⱼ₋₊₀-₉✓✗]/gu, glyph => CODE_GLYPHS[glyph] ?? '*');
-  const grown = [...replaced].length - [...line].length;
-  if (!grown || !FRAME.test(line)) return replaced;
-  // Keep the frame: the added columns come out of the first run of two or
-  // more spaces after the first change (a cell or the padding before a
-  // border, nested boxes included); lost columns go back into it
-  const chars = [...replaced];
-  const original = [...line];
-  let first = 0;
-  while (first < chars.length && chars[first] === original[first]) first++;
-  const tail = chars.slice(first).join('');
-  const after = tail.match(/ {2,}/);
-  let at;
-  let length;
-  if (after) {
-    at = first + [...tail.slice(0, after.index)].length;
-    length = after[0].length;
-  } else {
-    // none after it: the last run of spaces before it, past the left border
-    const head = chars.slice(0, first).join('');
-    const runs = [...head.matchAll(/ {2,}/g)];
-    const before = runs.at(-1);
-    if (!before) return replaced;
-    at = [...head.slice(0, before.index)].length;
-    length = before[0].length;
+/** The code form of one character or superscript run */
+function codeGlyph(match) {
+  if (/^[\u{FE0F}\u{200D}]$/u.test(match)) return '';
+  if (/^[①-⑨]$/u.test(match)) return String(match.codePointAt(0) - 0x245f);
+  if (/^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱᵃᵇᵗᵠ⁽⁾]+$/u.test(match)) {
+    // 2²⁰ → 2^20, a⁻¹ → a^-1; anything longer in brackets: (1−α)ⁿ⁺¹ → ^(n+1)
+    const power = [...match].map(c => SUPERSCRIPT[c]).join('');
+    return /^-?\d+$/.test(power) ? `^${power}` : `^(${power})`;
   }
-  const resized = grown > 0 ? Math.max(1, length - grown) : length - grown;
-  return chars.slice(0, at).join('') + ' '.repeat(resized) + chars.slice(at + length).join('');
+  return CODE_GLYPHS[match] ?? '*';
+}
+
+/**
+ * One line of code with its characters replaced, its frame kept in line.
+ * Every replacement that changes the length is paid back inside its own cell
+ * — between the borders around it — from a run of two or more spaces, after
+ * it if there is one, else before it. A cell with no room is left as it is,
+ * and the build says so.
+ */
+function codeLine(line) {
+  const out = [];
+  const changes = [];
+  let last = 0;
+  for (const match of line.matchAll(CODE_PATTERN)) {
+    out.push(...line.slice(last, match.index));
+    const glyph = [...codeGlyph(match[0])];
+    const delta = glyph.length - [...match[0]].length;
+    if (delta) changes.push({ at: out.length, delta });
+    out.push(...glyph);
+    last = match.index + match[0].length;
+  }
+  out.push(...line.slice(last));
+  if (!changes.length || !BORDER.test(line)) return out.join('');
+
+  for (const change of changes.reverse()) {
+    // the cell: from the border before the change to the border after it
+    let left = change.at - 1;
+    while (left >= 0 && !BORDER.test(out[left])) left--;
+    let right = change.at;
+    while (right < out.length && !BORDER.test(out[right])) right++;
+    // after the last border: nothing on the right to keep in line
+    if (right >= out.length) continue;
+    const cell = out.slice(left + 1, right).join('');
+    const offset = change.at - (left + 1);
+    const runs = [...cell.matchAll(/ {2,}/g)].map(m => ({ start: [...cell.slice(0, m.index)].length, length: m[0].length }));
+    const run = runs.find(r => r.start >= offset) ?? runs.filter(r => r.start < offset).at(-1);
+    if (!run || right >= out.length && change.delta > 0 && !runs.length) {
+      console.warn(`[warn] code frame: no room to keep «${line.trim()}» in line`);
+      continue;
+    }
+    const at = left + 1 + run.start;
+    const resized = Math.max(1, run.length - change.delta);
+    out.splice(at, run.length, ...' '.repeat(resized));
+  }
+  return out.join('');
 }
 
 /** Every fenced block of a markdown text set in characters the code font has */
@@ -417,13 +443,14 @@ export function codeGlyphs(markdown) {
 // like ⊕: Times New Roman has only ¹²³, so Word drew the rest from another
 // font. In running text they become Word's own superscript and subscript
 // (Pandoc ^…^, ~…~) and a Cambria Math run for the symbols.
-const PROSE_SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+', 'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd', 'ⁱ': 'i' };
+const PROSE_SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+', 'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd', 'ⁱ': 'i', 'ᵃ': 'a', 'ᵇ': 'b', 'ᵗ': 't', 'ᵠ': 'φ', '⁽': '(', '⁾': ')' };
 const PROSE_SUBSCRIPT = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₋': '−', '₊': '+', 'ᵢ': 'i', 'ⱼ': 'j', 'ₖ': 'k', 'ₙ': 'n', 'ₘ': 'm' };
 const MATH_SYMBOLS = /[⊕⊙⊞✓⊗∧∨¬≡∑∏√∞]/gu;
 
 function proseLine(text) {
   return text
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱ]+/gu, run => `^${[...run].map(c => PROSE_SUPERSCRIPT[c]).join('')}^`)
+    // Pandoc's ^…^ takes no spaces, and «(» opening a run is fine inside it
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱᵃᵇᵗᵠ⁽⁾]+/gu, run => `^${[...run].map(c => PROSE_SUPERSCRIPT[c]).join('')}^`)
     .replace(/[₀₁₂₃₄₅₆₇₈₉₋₊ᵢⱼₖₙₘ]+/gu, run => `~${[...run].map(c => PROSE_SUBSCRIPT[c]).join('')}~`)
     .replace(MATH_SYMBOLS, symbol => `[${symbol}]{custom-style="MathSymbol"}`);
 }
@@ -433,4 +460,24 @@ export function proseScripts(markdown) {
   return markdown.split(/(^```[\s\S]*?^```[ \t]*$)/m)
     .map((part, i) => i % 2 ? part : part.split(/(`[^`\n]*`)/).map((piece, j) => j % 2 ? piece : proseLine(piece)).join(''))
     .join('');
+}
+
+/**
+ * Runs for a raw paragraph from text that may hold Unicode super- and
+ * subscripts or symbols: the same treatment as proseScripts gives running
+ * text, for the lines the generators set themselves (questions, plan, aim)
+ */
+export function richRuns(text, style = {}) {
+  const runs = [];
+  const pattern = /([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱᵃᵇᵗᵠ⁽⁾]+)|([₀₁₂₃₄₅₆₇₈₉₋₊ᵢⱼₖₙₘ]+)|([⊕⊙⊞✓⊗∧∨¬≡∑∏√∞])/gu;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) runs.push([text.slice(last, match.index), style]);
+    if (match[1]) runs.push([[...match[1]].map(c => PROSE_SUPERSCRIPT[c]).join(''), { ...style, vertAlign: 'superscript' }]);
+    else if (match[2]) runs.push([[...match[2]].map(c => PROSE_SUBSCRIPT[c]).join(''), { ...style, vertAlign: 'subscript' }]);
+    else runs.push([match[3], { ...style, math: true }]);
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) runs.push([text.slice(last), style]);
+  return runs;
 }

@@ -175,11 +175,15 @@ export function formatTable(table, { align, headerAlign, rowHeight } = {}) {
   // the next: a table never starts at the foot of a page with only its
   // header and one row there
   let rowIndex = 0;
+  const rowCount = (out.match(/<w:tr>/g) ?? []).length;
   out = out.replace(/<w:tr>([\s\S]*?)<\/w:tr>/g, (row, inner) => {
     const header = /<w:tblHeader\b/.test(inner);
     const extra = [];
     if (header && headerAlign) extra.push(['jc', `<w:jc w:val="${headerAlign}"/>`]);
-    if (rowIndex++ < 3) extra.push(['keepNext', '<w:keepNext/>']);
+    // and the last row never stands alone on a page: the one before it keeps
+    // with it
+    if (rowIndex < 3 || rowIndex === rowCount - 2) extra.push(['keepNext', '<w:keepNext/>']);
+    rowIndex++;
     let cells = paragraph(inner, extra);
 
     // A row is never split between pages: half a row on each page reads as two
@@ -408,7 +412,16 @@ function noBreakHyphens(document) {
   document = document.replace(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, paragraph =>
     paragraph.includes('w:val="SourceCode"') ? paragraph :
       paragraph.replace(/<w:t( [^>]*)?>([^<]*)<\/w:t>/g, (match, attributes = '', text) =>
-        `<w:t${attributes}>${text.replace(/\b(LAB|lab)-(?=[A-Za-z])/g, '$1\u2011')}</w:t>`));
+        `<w:t${attributes}>${text.replace(/\b(LAB|lab)-(?=[A-Za-z])/g, '$1\u2011')}</w:t>`)
+        // a command or a name in running text («--remove-home», «Stop-Process»,
+        // «Wi-Fi», «X-сервер») is not split at its hyphen
+        .replace(/(<w:rStyle w:val="VerbatimChar"\s*\/>(?:(?!<\/w:r>)[\s\S])*?<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g,
+          (match, head, text) => head + text.replace(/-/g, '\u2011'))
+        // (a URL keeps its hyphens: it may only break somewhere)
+        .replace(/(<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g, (match, head, text) => head +
+          text.split(/(\S*:\/\/\S*)/).map((part, i) => i % 2 ? part :
+            part.replace(/(?<![\p{L}\p{N}-])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, word =>
+              /[A-Za-z]/.test(word) ? word.replace(/-/g, '\u2011') : word)).join('')));
   return document.replace(/<w:t( [^>]*)?>([^<]*\u2011[^<]*)<\/w:t>/g, (match, attributes, text) =>
     text.split('\u2011').map(part => `<w:t xml:space="preserve">${part}</w:t>`).join('<w:noBreakHyphen/>'));
 }

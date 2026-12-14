@@ -55,7 +55,7 @@ selfCheck:
 │                                                                 │
 │   User Space           User Space            User Space         │
 │   ┌─────────┐          ┌─────────────────┐   ┌─────────┐        │
-│   │  Apps   │          │Apps│FS │Net│Drv│   │  Apps    │        │
+│   │  Apps   │          │Apps│FS │Net│Drv │   │  Apps   │        │
 │   └────┬────┘          └─────────┬───────┘   └────┬────┘        │
 │        │                         │                │             │
 │   ═════╪═══════         ═════════╪═══════    ═════╪═══════      │
@@ -258,7 +258,7 @@ grep -H . /sys/module/usbcore/parameters/*
 
 | Недолік | Пояснення |
 |---------|-----------|
-| **Overhead IPC** | Кожен виклик = повідомлення через ядро (~1000 нс vs 10 нс) |
+| **Overhead IPC** | Кожен виклик = повідомлення через ядро (≈1000 нс vs 10 нс) |
 | **Складність** | Розподілена система, важче відлагоджувати |
 | **Менша екосистема** | Менше драйверів, менше підтримки |
 
@@ -420,8 +420,8 @@ grep -H . /sys/module/usbcore/parameters/*
 │   │ Module A │◄─┤ Module B │◄─┤ Module C    │                  │
 │   │          │  │          │  │             │                  │
 │   │ Чітко    │  │ Чітко    │  │ Чітко       │                  │
-│   │ визначений│  │ визначений│  │ визначений│                  │
-│   │ інтерфейс │  │ інтерфейс │  │ інтерфейс │                  │
+│   │визначений│  │визначений│  │ визначений  │                  │
+│   │ інтерфейс│  │ інтерфейс│  │ інтерфейс   │                  │
 │   └──────────┘  └──────────┘  └─────────────┘                  │
 │                                                                │
 │   +  Можна замінити модуль без зміни інших                     │
@@ -728,23 +728,23 @@ echo "" >> kernel-map.txt
 echo "--- ВІЗУАЛЬНА СТРУКТУРА ---" >> kernel-map.txt
 echo "" >> kernel-map.txt
 echo "┌─────────────────────────────────────────┐" >> kernel-map.txt
-echo "│              USER SPACE                  │" >> kernel-map.txt
+echo "│              USER SPACE                 │" >> kernel-map.txt
 echo "│  (ваші програми: $(ps aux | wc -l) процесів)  │" >> kernel-map.txt
 echo "├─────────────────────────────────────────┤" >> kernel-map.txt
-echo "│           СИСТЕМНІ ВИКЛИКИ               │" >> kernel-map.txt
+echo "│           СИСТЕМНІ ВИКЛИКИ              │" >> kernel-map.txt
 echo "├─────────────────────────────────────────┤" >> kernel-map.txt
-echo "│              KERNEL SPACE                │" >> kernel-map.txt
-echo "│                                          │" >> kernel-map.txt
+echo "│              KERNEL SPACE               │" >> kernel-map.txt
+echo "│                                         │" >> kernel-map.txt
 echo "│  ┌────────────────────────────────────┐ │" >> kernel-map.txt
 echo "│  │ Базове ядро (vmlinuz)              │ │" >> kernel-map.txt
 echo "│  │ Розмір: $(ls -lh /boot/vmlinuz-$(uname -r) 2>/dev/null | awk '{print $5}')              │ │" >> kernel-map.txt
 echo "│  └────────────────────────────────────┘ │" >> kernel-map.txt
-echo "│            ↑↓                            │" >> kernel-map.txt
+echo "│            ↑↓                           │" >> kernel-map.txt
 echo "│  ┌────────────────────────────────────┐ │" >> kernel-map.txt
 echo "│  │ Модулі (.ko): $(lsmod | wc -l) завантажено │ │" >> kernel-map.txt
 echo "│  └────────────────────────────────────┘ │" >> kernel-map.txt
 echo "├─────────────────────────────────────────┤" >> kernel-map.txt
-echo "│              HARDWARE                    │" >> kernel-map.txt
+echo "│              HARDWARE                   │" >> kernel-map.txt
 echo "└─────────────────────────────────────────┘" >> kernel-map.txt
 echo "" >> kernel-map.txt
 ```

@@ -342,7 +342,7 @@ else
     die "копіювання не вдалося (код $?)"
 fi
 
-archive="$HOME/lab-shell/bak/backup-$(date +%F).tar.gz"
+archive="$HOME/lab-shell/bak/$(date +%F).tar.gz"
 tar -czf "$archive" -C "$DST" . || die "архівування не вдалося"
 log "Архів: $archive ($(stat -c%s "$archive") Б)"
 ```
@@ -352,7 +352,7 @@ student@lab-vm:~/lab-shell$ ./backup.sh
 [2026-09-18 12:05:11] Джерело: /home/student/lab-shell/src
 [2026-09-18 12:05:11] Призначення: /home/student/lab-shell/bak/2026-09-18
 [2026-09-18 12:05:11] Скопійовано файлів: 3
-[2026-09-18 12:05:11] Архів: /home/student/lab-shell/bak/backup-2026-09-18.tar.gz (5214 Б)
+[2026-09-18 12:05:11] Архів: /home/student/lab-shell/bak/2026-09-18.tar.gz (5214 Б)
 
 student@lab-vm:~/lab-shell$ ./backup.sh /nonexistent
 [2026-09-18 12:06:02] ПОМИЛКА: каталог /nonexistent не існує

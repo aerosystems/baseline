@@ -90,14 +90,20 @@ function Table(tbl)
   local TEXT_WIDTH, PER_CHAR, PADDING = 9354, 140, 260
   local floor, sum_floor, sum_weight = {}, 0, 0
   for column = 1, count do
-    floor[column] = (minimum[column] * PER_CHAR + PADDING) / TEXT_WIDTH
+    -- One long unbroken token (a path, a URL) wraps inside its cell rather
+    -- than take most of the page from the other columns
+    floor[column] = math.min((minimum[column] * PER_CHAR + PADDING) / TEXT_WIDTH,
+      count == 2 and 0.6 or 0.4)
     sum_floor = sum_floor + floor[column]
     sum_weight = sum_weight + weight[column]
   end
   local share = {}
   if sum_floor >= 1 then
-    -- Too many long words to fit anyway: shares by the floors
-    for column = 1, count do share[column] = floor[column] / sum_floor end
+    -- Too many long words to fit anyway: half by the floors, half by the
+    -- weights, so that a column of long text is not squeezed to its word
+    for column = 1, count do
+      share[column] = (floor[column] / sum_floor + weight[column] / sum_weight) / 2
+    end
   else
     -- Every column its floor; what is left goes by weight, and a column whose
     -- weighted share is under its floor keeps the floor

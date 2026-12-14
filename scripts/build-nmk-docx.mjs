@@ -36,7 +36,7 @@ import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   LAYOUT, PAGE_BREAK, apostrophes, applyTemplateSection, buildWithPages, codeGlyphs, contentsPage, literatureSection, numberCaptions,
-  paragraph, printedTitle, proseScripts, unbrokenRanges,
+  paragraph, printedTitle, proseScripts, richRuns, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
 import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
@@ -122,7 +122,11 @@ const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, 
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
 function withoutEmoji(text) {
   return proseScripts(codeGlyphs(text)).split(/(^```[\s\S]*?^```[ \t]*$)/m)
-    .map((part, i) => i % 2 ? part : part.replace(EMOJI, ''))
+    // a table cell that says yes or no by a mark alone says it in words
+    .map((part, i) => i % 2 ? part : part
+      .replace(/(?<=\|)[ \t]*✅[ \t]*(?=\|)/g, ' так ')
+      .replace(/(?<=\|)[ \t]*❌[ \t]*(?=\|)/g, ' ні ')
+      .replace(EMOJI, ''))
     .join('');
 }
 
@@ -132,6 +136,13 @@ const forPrint = text => text.replace(/\*\*Запитання до аудито�
 
 /** One heading level lower: the lesson's ### become ####, its #### become ##### */
 const demote = text => text.replace(/^(#{3,5}) /gm, '#$1 ');
+
+/** Every word of the heading is in the item, compared by its first five letters */
+function shorterForm(heading, item) {
+  const stems = text => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => word.slice(0, 5));
+  const words = new Set(stems(item));
+  return stems(heading).every(word => words.has(word));
+}
 
 /** The printed text of a lesson: plan items as numbered headings over its main sections */
 function lessonBody(lesson, data, body, unit) {
@@ -152,7 +163,11 @@ function lessonBody(lesson, data, body, unit) {
       // «1 Основи криптографії» — the plan numbers the parts, not the lesson
       const heading = section.heading.replace(EMOJI, '').trim().replace(/^\d+(\.\d+)*\.?\s+(?=\D)/, '');
       // a sub-heading that only repeats its plan item is not printed twice
-      const same = heading.toLowerCase().replace(/[.:]$/, '') === item.toLowerCase().replace(/[.:]$/, '');
+      // — word for word, or, when it is the only one under the item, a
+      // shorter form of it («Гаряче підключення» under «Гаряче підключення
+      // пристроїв»)
+      const same = heading.toLowerCase().replace(/[.:]$/, '') === item.toLowerCase().replace(/[.:]$/, '')
+        || (counts[i] === 1 && shorterForm(heading, item));
       if (!unprinted(heading) && !same) parts.push(`### ${heading}`);
       // the lesson's own numbering of its sub-headings («### 2.1 Атбаш»)
       // would clash with the plan's
@@ -200,7 +215,7 @@ const centredHeading = text => raw(paragraph([[text, { bold: true, underline: tr
  * kept with the line after it: the source never stands alone at the top of a
  * page
  */
-const questions = items => raw(items.map((item, i) => paragraph(`${i + 1}. ${apostrophes(item)}`,
+const questions = items => raw(items.map((item, i) => paragraph(richRuns(`${i + 1}. ${apostrophes(item)}`),
   { align: 'left', indent: LAYOUT.list.left, hanging: LAYOUT.list.hanging, keepNext: i === items.length - 1 })).join(''));
 
 const numbered = items => items.map((item, i) => `${i + 1}. ${apostrophes(item)}`).join('\n');
@@ -212,7 +227,7 @@ function lectureUnit(number, topic, lesson) {
   const { data, body } = parseFrontmatter(readFileSync(lesson.path, 'utf8'));
   return [
     `# Лекція ${number}. ${topic.title}`,
-    labelLine([['• ', {}], ['Мета:', { bold: true, underline: true }], [' ' + apostrophes(data.goal), { bold: true }]]),
+    labelLine([['• ', {}], ['Мета:', { bold: true, underline: true }], ...richRuns(' ' + apostrophes(data.goal), { bold: true })]),
     labelLine([['• ', {}], ['План проведення лекції:', { bold: true, underline: true }]]),
     questions(data.plan),
     lessonBody(lesson, data, body, number),
