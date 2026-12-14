@@ -198,8 +198,15 @@ export function literatureSection(config) {
  * the end of the line is taken, never the blank line after it.
  */
 export function numberCaptions(text, unit) {
+  // «Таблиця 2 — Назва (продовження)»: the second half of a table split in
+  // the lesson continues the previous number instead of taking a new one
+  let previous = null;
   return text
-    .replace(/^Таблиця (\d+) — /gm, (_, n) => `Таблиця ${unit}.${n} – `)
+    .replace(/^Таблиця (\d+) — (.*)$/gm, (_, n, name) => {
+      if (/\(продовження\)\s*$/.test(name) && previous) return `Продовження таблиці ${unit}.${previous}`;
+      previous = n;
+      return `Таблиця ${unit}.${n} – ${name}`;
+    })
     .replace(/^Рисунок (\d+) — /gm, (_, n) => `Рисунок ${unit}.${n} – `)
     .replace(/^\*Рис\. (\d+)\. (.+?)\*[ \t]*$/gm, (_, n, name) => `Рисунок ${unit}.${n} – ${name}`);
 }
@@ -338,4 +345,49 @@ export function buildWithPages(write, entries, firstBodyPage, outputPath) {
   if (moved.length) throw new Error(`pages moved after numbering: ${moved.map(e => e.marker).join(', ')}`);
   const parts = check.filter(entry => !entry.module);
   console.log(`[ok] ${parts.length} parts, last starts on page ${parts.at(-1).page}`);
+}
+
+// --- printable text ------------------------------------------------------
+
+/** A typed apostrophe in a word («комп'ютер») as the typographic one of the text */
+export const apostrophes = text => text.replace(/(\p{L})'(\p{L})/gu, '$1’$2');
+
+/** A title as printed: straight quotes become «ялинки», apostrophes typographic */
+export const printedTitle = title => apostrophes(title.replace(/"([^"]+)"/g, '«$1»'));
+
+// Characters of code that neither Courier New nor its metric twin Liberation
+// Mono has: Word and LibreOffice take them from a fallback font of another
+// width, and the right border of an ASCII frame goes out of line. Each is
+// printed as a character the font has, one column wide where it can be.
+const CODE_GLYPHS = {
+  '▶': '►', '◀': '◄', '✅': '+', '✔': '+', '✓': '√', '❌': 'x', '✖': 'x', '✗': 'x', '⚠': '!', '📁': '#', '📂': '#',
+  '▣': '■', '▢': '□', '⊞': '+', '⊕': '^', '⊙': '*', '␣': '_', '⋮': ':', '‖': '|', '▏': '|',
+  '╱': '/', '╲': '\\', '╳': 'X', '╭': '┌', '╮': '┐', '╰': '└', '╯': '┘',
+  'ᵢ': 'i', 'ₙ': 'n', 'ₖ': 'k', 'ₘ': 'm', 'ⱼ': 'j', '₋': '-', '₊': '+',
+  '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9'
+};
+const SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', 'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd' };
+const FRAME = /[│║┃|]\s*$/;
+
+/** One line of code with its characters replaced, its frame kept in line */
+function codeLine(line) {
+  const replaced = line
+    .replace(/[\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[\u2460-\u2468]/gu, glyph => String(glyph.codePointAt(0) - 0x245f))
+    // 2²⁰ → 2^20: the superscripts of a power as one exponent
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈ]+/gu, run => '^' + [...run].map(c => SUPERSCRIPT[c]).join(''))
+    .replace(/\p{Extended_Pictographic}|[▣▢⊞⊕⊙␣⋮‖▏╱╲╳╭╮╰╯ᵢₙₖₘⱼ₋₊₀-₉✓✗]/gu, glyph => CODE_GLYPHS[glyph] ?? '*');
+  const grown = [...replaced].length - [...line].length;
+  if (!grown || !FRAME.test(line)) return replaced;
+  // The frame's right border: take the added columns from the spaces before
+  // it, or give the lost ones back
+  return replaced.replace(/( *)([│║┃|]\s*)$/, (_, spaces, end) =>
+    (grown > 0 ? spaces.slice(0, Math.max(1, spaces.length - grown)) : spaces + ' '.repeat(-grown)) + end);
+}
+
+/** Every fenced block of a markdown text set in characters the code font has */
+export function codeGlyphs(markdown) {
+  return markdown.split(/(^```[\s\S]*?^```[ \t]*$)/m)
+    .map((part, i) => i % 2 ? part.split('\n').map(codeLine).join('\n') : part)
+    .join('');
 }

@@ -400,11 +400,11 @@ private:
 
 ## Застосування хеш-функцій
 
-### 1. Цифровий підпис
+### Цифровий підпис
 
 Як розглянуто вище — підписуємо хеш, а не весь документ.
 
-### 2. Перевірка цілісності файлів
+### Перевірка цілісності файлів
 
 ```bash
 # Створення контрольної суми
@@ -414,7 +414,7 @@ sha256sum file.iso > file.iso.sha256
 sha256sum -c file.iso.sha256
 ```
 
-### 3. Зберігання паролів
+### Зберігання паролів
 
 **НІКОЛИ** не зберігайте паролі у відкритому вигляді!
 
@@ -466,7 +466,7 @@ bool verifyPassword(const std::string& password, const StoredPassword& stored) {
 }
 ```
 
-### 4. Blockchain та Proof of Work
+### Blockchain та Proof of Work
 
 Bitcoin використовує SHA-256 для:
 
@@ -502,7 +502,7 @@ int main() {
 }
 ```
 
-### 5. HMAC (Hash-based Message Authentication Code)
+### HMAC (Hash-based Message Authentication Code)
 
 Для автентифікації повідомлень з симетричним ключем:
 

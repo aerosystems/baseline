@@ -35,7 +35,8 @@ import { fileURLToPath } from 'url';
 import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
-  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, paragraph, unbrokenRanges,
+  LAYOUT, PAGE_BREAK, apostrophes, applyTemplateSection, buildWithPages, codeGlyphs, contentsPage, literatureSection, numberCaptions,
+  paragraph, printedTitle, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
 import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
@@ -116,27 +117,12 @@ function printedImage(file) {
 }
 const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, (_, file) => `![](${printedImage(file)})`);
 
-// Pictographs and the variation selector after them: they print as boxes,
-// or Word takes them from a colour emoji font. Outside code they go; inside
-// code a pictograph keeps its column (an ASCII frame stays aligned) as a
-// character Courier New has: ▶ ◀ as ► ◄ (U+25BA, U+25C4), the rest as ASCII
+// Pictographs print as boxes or colour emoji: outside code they go; inside
+// code every character the code font lacks becomes one it has (lib/package.mjs)
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
-const CODE_GLYPHS = { '▶': '►', '◀': '◄', '✅': '+', '✔': '+', '❌': 'x', '✖': 'x', '⚠': '!', '📁': '#', '📂': '#' };
-// Other characters neither Courier New nor its metric twin Liberation Mono
-// has: they came from a fallback font of another width and broke the frames
-const CODE_SYMBOLS = { '✓': '+', '✗': 'x', '▣': '■', '▢': '□', '⊞': '+', '␣': '_', '⋮': ':' };
-const CIRCLED = /[\u2460-\u2468]/gu;
-const SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
-const codeGlyphs = code => code
-  .replace(/[\u{FE0F}\u{200D}]/gu, '')
-  .replace(/\p{Extended_Pictographic}/gu, glyph => CODE_GLYPHS[glyph] ?? '*')
-  .replace(/[✓✗▣▢⊞␣⋮]/gu, glyph => CODE_SYMBOLS[glyph])
-  .replace(CIRCLED, glyph => String(glyph.codePointAt(0) - 0x245f))
-  // 2²⁰ → 2^20: the superscripts of a power as one exponent
-  .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/gu, run => '^' + [...run].map(c => SUPERSCRIPT[c]).join(''));
 function withoutEmoji(text) {
-  return text.split(/(^```[\s\S]*?^```[ \t]*$)/m)
-    .map((part, i) => i % 2 ? codeGlyphs(part) : part.replace(EMOJI, ''))
+  return codeGlyphs(text).split(/(^```[\s\S]*?^```[ \t]*$)/m)
+    .map((part, i) => i % 2 ? part : part.replace(EMOJI, ''))
     .join('');
 }
 
@@ -166,7 +152,9 @@ function lessonBody(lesson, data, body, unit) {
       // «1 Основи криптографії» — the plan numbers the parts, not the lesson
       const heading = section.heading.replace(EMOJI, '').trim().replace(/^\d+(\.\d+)*\.?\s+(?=\D)/, '');
       if (!unprinted(heading)) parts.push(`### ${heading}`);
-      parts.push(demote(section.text.trim()));
+      // the lesson's own numbering of its sub-headings («### 2.1 Атбаш»)
+      // would clash with the plan's
+      parts.push(demote(section.text.trim()).replace(/^(#{4,6} )\d+(\.\d+)*\.?\s+(?=\D)/gm, '$1'));
     }
     next += counts[i];
   });
@@ -178,12 +166,6 @@ function tasksOf(body) {
   const section = sections(body).find(s => s.heading.trim() === TASKS_HEADING);
   return withoutEmoji(section.text.trim());
 }
-
-/** A typed apostrophe in a word («комп'ютер») as the typographic one of the text */
-const apostrophes = text => text.replace(/(\p{L})'(\p{L})/gu, '$1’$2');
-
-/** A topic title as printed: straight quotes of the programme become «ялинки» */
-const printedTitle = title => apostrophes(title.replace(/"([^"]+)"/g, '«$1»'));
 
 /**
  * A label line of a unit («• Мета: …», «• План проведення лекції:») as its own

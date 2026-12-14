@@ -38,7 +38,8 @@ import { fileURLToPath } from 'url';
 import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
-  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, contentsPage, literatureSection, numberCaptions, unbrokenRanges,
+  LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, codeGlyphs, contentsPage, literatureSection, numberCaptions,
+  printedTitle, unbrokenRanges,
   paragraph, raw, reversePage, titlePage
 } from './lib/package.mjs';
 
@@ -132,7 +133,7 @@ function labSection(lab, title, criteria, literature) {
   const cut = body.search(/^## Критерії оцінювання\s*$/m);
   if (cut === -1) throw new Error(`${lab.key}: no "## Критерії оцінювання" section to replace`);
 
-  const text = numberCaptions(packageText(body.slice(0, cut).trimEnd()), lab.number)
+  const text = codeGlyphs(numberCaptions(packageText(body.slice(0, cut).trimEnd()), lab.number))
     .replace(/^\*\*Тривалість:\*\*.*$/m, `**Тривалість:** ${academicHours(lab.hours)}.`);
 
   if (!literature) throw new Error(`lab ${lab.number}: no literature in the package config`);
@@ -184,9 +185,12 @@ function build(courseDir, programId) {
   const programmeLabs = existsSync(themesPath)
     ? JSON.parse(readFileSync(themesPath, 'utf8')).programs[programId]?.lab ?? {}
     : {};
-  const titleOf = lab => programmeLabs[String(lab.number)]?.title
-    ?? parseFrontmatter(readFileSync(lab.path, 'utf8')).data.title;
+  const titleOf = lab => printedTitle(programmeLabs[String(lab.number)]?.title
+    ?? parseFrontmatter(readFileSync(lab.path, 'utf8')).data.title);
   if (!config.labCriteria) throw new Error(`no labCriteria in ${courseDir}.json`);
+  // A lab whose work the course-wide paragraph does not describe (hashing,
+  // network protection, authentication in ПМЗІ) has its own
+  const criteriaOf = lab => config.labCriteriaByLab?.[lab.key] ?? config.labCriteria;
 
   const entries = [
     { title: 'Інструкція з охорони праці', marker: 'ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ' },
@@ -202,7 +206,7 @@ function build(courseDir, programId) {
     ),
     safetySection(config),
     // Every lab heading and the literature start a page by their style
-    ...labs.map(lab => labSection(lab, titleOf(lab), config.labCriteria, config.labLiterature[lab.key])),
+    ...labs.map(lab => labSection(lab, titleOf(lab), criteriaOf(lab), config.labLiterature[lab.key])),
     literatureSection(config)
   ].join('\n\n');
 
