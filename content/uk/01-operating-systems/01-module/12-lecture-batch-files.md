@@ -700,7 +700,9 @@ rem %DATE% і %TIME% залежать від локалі: 18.09.2026 на ук�
 rem Windows, 09/18/2026 на англійській, а до 10:00 година в %TIME%
 rem ще й починається з пробілу. Надійніше попросити дату в PowerShell
 rem у потрібному форматі:
-for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HH-mm"') do (
+for /f %%i in (
+    'powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HH-mm"'
+) do (
     set "TIMESTAMP=%%i"
 )
 set BACKUP_DIR=%DEST%\backup_%TIMESTAMP%
@@ -861,7 +863,8 @@ set /p FOLDERNAME=Enter folder name:
 if "!FOLDERNAME!"=="" (
     echo Error: Name cannot be empty
 ) else (
-    mkdir "!FOLDERNAME!" 2>nul && echo Folder created! || echo Failed to create folder
+    mkdir "!FOLDERNAME!" 2>nul && echo Folder created! ^
+        || echo Failed to create folder
 )
 pause
 goto :eof
@@ -880,7 +883,8 @@ goto :eof
 :disk_space
 echo.
 echo === Disk Space ===
-powershell -NoProfile -Command "Get-CimInstance Win32_LogicalDisk | Format-Table DeviceID, Size, FreeSpace"
+powershell -NoProfile -Command ^
+    "Get-CimInstance Win32_LogicalDisk | Format-Table DeviceID, Size, FreeSpace"
 echo.
 pause
 goto :eof

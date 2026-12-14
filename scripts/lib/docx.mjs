@@ -171,10 +171,16 @@ export function formatTable(table, { align, headerAlign, rowHeight } = {}) {
   );
 
   // Header row alignment is written into every cell: it outranks the table
-  // style, and some previewers read nothing else
+  // style, and some previewers read nothing else. The first rows keep with
+  // the next: a table never starts at the foot of a page with only its
+  // header and one row there
+  let rowIndex = 0;
   out = out.replace(/<w:tr>([\s\S]*?)<\/w:tr>/g, (row, inner) => {
     const header = /<w:tblHeader\b/.test(inner);
-    let cells = paragraph(inner, header && headerAlign ? [['jc', `<w:jc w:val="${headerAlign}"/>`]] : []);
+    const extra = [];
+    if (header && headerAlign) extra.push(['jc', `<w:jc w:val="${headerAlign}"/>`]);
+    if (rowIndex++ < 3) extra.push(['keepNext', '<w:keepNext/>']);
+    let cells = paragraph(inner, extra);
 
     // A row is never split between pages: half a row on each page reads as two
     // rows, and the header repeats above the second half
@@ -397,6 +403,12 @@ function keepLeadIns(document) {
  * have; Word has its own element for it, which every font prints
  */
 function noBreakHyphens(document) {
+  // «LAB-CMD», «~/lab-fs» in running text: a name joined by a hyphen does not
+  // break there. Never in a listing, where the hyphen is part of a command
+  document = document.replace(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, paragraph =>
+    paragraph.includes('w:val="SourceCode"') ? paragraph :
+      paragraph.replace(/<w:t( [^>]*)?>([^<]*)<\/w:t>/g, (match, attributes = '', text) =>
+        `<w:t${attributes}>${text.replace(/\b(LAB|lab)-(?=[A-Za-z])/g, '$1\u2011')}</w:t>`));
   return document.replace(/<w:t( [^>]*)?>([^<]*\u2011[^<]*)<\/w:t>/g, (match, attributes, text) =>
     text.split('\u2011').map(part => `<w:t xml:space="preserve">${part}</w:t>`).join('<w:noBreakHyphen/>'));
 }

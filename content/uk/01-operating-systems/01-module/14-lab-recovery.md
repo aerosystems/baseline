@@ -279,9 +279,11 @@ TimeCreated           Id ProviderName
 C:\> md "%USERPROFILE%\Desktop\LAB-RECOVERY"
 C:\> echo Контрольний файл > "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
 C:\> md D:\Backup
-C:\> robocopy "%USERPROFILE%\Desktop\LAB-RECOVERY" "D:\Backup\LAB-RECOVERY" /e /njh /njs
+C:\> robocopy "%USERPROFILE%\Desktop\LAB-RECOVERY" "D:\Backup\LAB-RECOVERY" ^
+More? /e /njh /njs
 C:\> del "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
-C:\> robocopy "D:\Backup\LAB-RECOVERY" "%USERPROFILE%\Desktop\LAB-RECOVERY" important.txt
+C:\> robocopy "D:\Backup\LAB-RECOVERY" "%USERPROFILE%\Desktop\LAB-RECOVERY" ^
+More? important.txt
 C:\> dir "%USERPROFILE%\Desktop\LAB-RECOVERY\important.txt"
 17.09.2026  22:31               128 important.txt
 ```

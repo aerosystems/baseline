@@ -341,7 +341,7 @@ if %errorlevel% geq 8 (
     exit /b %errorlevel%
 )
 
-call :log Призначення: "%dst%"
+call :log Куди: "%dst%"
 endlocal
 exit /b 0
 
@@ -354,7 +354,7 @@ goto :eof
 C:\...\LAB-BATCH> backup.bat
 C:\...\LAB-BATCH> type logs\backup.log
 [17.09.2026 22:03:11,45] Джерело: "C:\Users\Student\Desktop\LAB-BATCH\src"
-[17.09.2026 22:03:11,63] Призначення: "C:\Users\Student\Desktop\LAB-BATCH\bak\2026-09-17"
+[17.09.2026 22:03:11,63] Куди: "C:\Users\Student\Desktop\LAB-BATCH\bak\2026-09-17"
 ```
 
 Підстановка виду `%date:~6,4%` вирізає з рядка дати чотири символи, починаючи з сьомого, — так формують ім'я каталогу, що сортується за зростанням.

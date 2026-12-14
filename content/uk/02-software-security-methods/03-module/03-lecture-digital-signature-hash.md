@@ -139,10 +139,11 @@ selfCheck:
 │  5. СТІЙКІСТЬ ДО КОЛІЗІЙ (Collision Resistance)                     │
 │     Неможливо знайти будь-які M₁ ≠ M₂: H(M₁) = H(M₂)                │
 │     Через парадокс днів народження колізію n-бітного хешу           │
-│     знаходять за ~2^(n/2) спроб: для SHA-256 це 2¹²⁸, для MD5 — 2⁶⁴ │
+│     знаходять за ~2^(n/2) спроб:                                    │
+│     для SHA-256 це 2¹²⁸, для MD5 — 2⁶⁴                              │
 │                                                                     │
 │  6. ЛАВИННИЙ ЕФЕКТ                                                  │
-│     Зміна 1 біта входу → зміна ~50% бітів виходу                    │
+│     Зміна 1 біта входу → зміна ≈50 % бітів виходу                   │
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -154,7 +155,8 @@ selfCheck:
 #include <string>
 #include <bitset>
 
-std::string sha256(const std::string& message);   // реалізація з лабораторної роботи про SHA
+// реалізація з лабораторної роботи про SHA
+std::string sha256(const std::string& message);
 
 // Кількість різних бітів двох шістнадцяткових хешів
 int countDifferentBits(const std::string& hex1, const std::string& hex2) {
@@ -166,7 +168,8 @@ int countDifferentBits(const std::string& hex1, const std::string& hex2) {
 
     int diff = 0;
     for (size_t i = 0; i < hex1.size(); ++i) {
-        diff += static_cast<int>(std::bitset<4>(value(hex1[i]) ^ value(hex2[i])).count());
+        diff += static_cast<int>(
+            std::bitset<4>(value(hex1[i]) ^ value(hex2[i])).count());
     }
     return diff;
 }
@@ -289,7 +292,8 @@ std::string hashString(const std::string& data, const char* algorithm) {
 
     std::ostringstream out;
     for (unsigned int i = 0; i < length; ++i) {
-        out << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
+        out << std::hex << std::setw(2) << std::setfill('0')
+            << static_cast<int>(digest[i]);
     }
     return out.str();
 }
@@ -312,7 +316,8 @@ std::string hashFile(const std::string& path) {
 
     std::ostringstream out;
     for (unsigned int i = 0; i < length; ++i) {
-        out << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
+        out << std::hex << std::setw(2) << std::setfill('0')
+            << static_cast<int>(digest[i]);
     }
     return out.str();
 }
@@ -372,7 +377,7 @@ std::string hashFile(const std::string& path) {
 
 using u64 = unsigned long long;
 
-std::string sha256(const std::string& message);          // лабораторна робота про SHA
+std::string sha256(const std::string& message);   // лабораторна робота про SHA
 u64 hashToNumber(const std::string& message);            // перші 8 байтів хешу
 u64 fastPower(u64 base, u64 exp, u64 modulus);
 
@@ -446,7 +451,8 @@ std::string randomSalt(int bytes = 16) {
 // Спрощений аналог PBKDF2: багаторазове хешування.
 // У справжніх системах беруть готові функції: Argon2id, scrypt, bcrypt
 // або PBKDF2-HMAC-SHA256 (OWASP з 2023 року радить 600 000 ітерацій)
-std::string derive(const std::string& password, const std::string& salt, int iterations = 100000) {
+std::string derive(const std::string& password, const std::string& salt,
+                   int iterations = 100000) {
     std::string digest = sha256(salt + password);
     for (int i = 1; i < iterations; ++i) {
         digest = sha256(digest);
@@ -482,7 +488,8 @@ std::string sha256(const std::string& message);
 
 // Proof of Work: шукаємо таке значення nonce, щоб хеш починався
 // із заданої кількості нулів. Складність зростає експоненційно.
-std::pair<unsigned long long, std::string> mineBlock(const std::string& data, int difficulty) {
+std::pair<unsigned long long, std::string> mineBlock(const std::string& data,
+                                                     int difficulty) {
     std::string prefix(difficulty, '0');
 
     for (unsigned long long nonce = 0; ; ++nonce) {
@@ -781,7 +788,7 @@ gpg --verify file.txt.asc
 #include <string>
 #include <vector>
 
-// Власна реалізація SHA-256 — лабораторна робота №7
+// Власна реалізація SHA-256 — лабораторна робота про SHA
 std::string sha256(const std::string& data);
 
 // Бібліотека OpenSSL: SHA-256, SHA-512, SHA3-256

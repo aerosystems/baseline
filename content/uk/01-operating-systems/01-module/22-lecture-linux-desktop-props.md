@@ -70,7 +70,8 @@ selfCheck:
 gsettings get org.gnome.mutter dynamic-workspaces         # true — динамічні
 gsettings set org.gnome.mutter dynamic-workspaces false   # перейти на фіксовані
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 4
-gsettings set org.gnome.mutter workspaces-only-on-primary true   # другий монітор — спільний
+# другий монітор — спільний для всіх робочих столів
+gsettings set org.gnome.mutter workspaces-only-on-primary true
 
 kcmshell6 kcm_kwin_virtualdesktops   # KDE: налаштування робочих столів
 ```
@@ -147,7 +148,8 @@ gsettings set org.gnome.desktop.wm.keybindings close "['<Alt>F4', '<Super>q']"
 
 # Власне сполучення: Super+E відкриває файловий менеджер
 KEY=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom0/
-gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['$KEY']"
+gsettings set org.gnome.settings-daemon.plugins.media-keys \
+    custom-keybindings "['$KEY']"
 S=org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$KEY
 gsettings set "$S" name 'Файли'
 gsettings set "$S" command 'nautilus'
@@ -294,7 +296,7 @@ QT_SCALE_FACTOR=1.5 okular        # Qt
 ```bash
 gnome-control-center universal-access     # налаштування доступності GNOME
 orca                                      # запустити екранний читач
-                                          # Super+Alt+S — увімкнути або вимкнути Orca
+                                          # Super+Alt+S — увімкнути/вимкнути
 
 gsettings set org.gnome.desktop.a11y.interface high-contrast true
 gsettings set org.gnome.desktop.interface text-scaling-factor 1.5

@@ -256,7 +256,8 @@ C:\...\LAB-WSH> cscript //nologo sysinfo.vbs
 ```javascript
 // inventory.js
 var fso = new ActiveXObject("Scripting.FileSystemObject");
-var folder = fso.GetFolder(fso.GetParentFolderName(WScript.ScriptFullName) + "\\src");
+var folder = fso.GetFolder(
+    fso.GetParentFolderName(WScript.ScriptFullName) + "\\src");
 var files = new Enumerator(folder.Files);
 var total = 0;
 

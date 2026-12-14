@@ -338,7 +338,8 @@ student@lab-vm:~/lab-proc$ kill -9 5301
 ```bash
 student@lab-vm:~/lab-proc$ taskset -c 0 ./cpu_load.sh > /dev/null &
 student@lab-vm:~/lab-proc$ taskset -c 0 nice -n 10 ./cpu_load.sh > /dev/null &
-student@lab-vm:~/lab-proc$ sleep 20; top -b -n 1 -p "$(pgrep -d, cpu_load)" | tail -3
+student@lab-vm:~/lab-proc$ sleep 20
+student@lab-vm:~/lab-proc$ top -b -n 1 -p "$(pgrep -d, cpu_load)" | tail -3
     PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
    5402 student   20   0    7372   3456   3200 R  91.0   0.1   0:18.20 cpu_load.sh
    5403 student   30  10    7372   3456   3200 R   9.0   0.1   0:01.81 cpu_load.sh

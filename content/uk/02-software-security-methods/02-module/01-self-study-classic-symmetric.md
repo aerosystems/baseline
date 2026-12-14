@@ -222,17 +222,19 @@ selfCheck:
 
 ## 7 Лавинний ефект
 
-**Лавинний ефект** (Avalanche effect) — зміна одного біта входу повинна змінювати приблизно 50% бітів виходу.
+**Лавинний ефект** (Avalanche effect) — зміна одного біта входу повинна змінювати приблизно 50 % бітів виходу.
 
 ```cpp
 // Демонстрація лавинного ефекту.
-// Програма збирається разом із реалізацією DES з лабораторної роботи «Реалізація DES»:
+// Програма збирається разом із реалізацією DES з лабораторної роботи
+// «Реалізація DES»:
 // звідти беруться des_encrypt і всі таблиці алгоритму.
 #include <iostream>
 #include <bitset>
 #include <cstdint>
 
-uint64_t des_encrypt(uint64_t plaintext, uint64_t key);  // реалізація з лабораторної роботи
+// реалізація з лабораторної роботи
+uint64_t des_encrypt(uint64_t plaintext, uint64_t key);
 
 int countDifferentBits(uint64_t a, uint64_t b) {
     return static_cast<int>(std::bitset<64>(a ^ b).count());

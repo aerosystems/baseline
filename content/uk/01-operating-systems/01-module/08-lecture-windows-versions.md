@@ -160,13 +160,15 @@ Microsoft випускає різні редакції Windows для різни
 Get-Tpm
 
 # Версія TPM (перше число має бути 2.0)
-(Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" -ClassName Win32_Tpm).SpecVersion
+(Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" `
+    -ClassName Win32_Tpm).SpecVersion
 
 # Перевірити Secure Boot
 Confirm-SecureBootUEFI
 
 # Детальна інформація про систему
-Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleMemorySize
+Get-ComputerInfo |
+    Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleMemorySize
 ```
 
 ## Windows Server
@@ -251,7 +253,8 @@ Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleM
 
 ```powershell
 # Перевірити, чи це Server Core
-(Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").InstallationType
+(Get-ItemProperty `
+    "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").InstallationType
 # Server Core   або   Server
 ```
 
@@ -353,7 +356,8 @@ Microsoft запропонувала річне продовження — до 
 
 ```powershell
 # Повна інформація про ОС
-Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsHardwareAbstractionLayer
+Get-ComputerInfo |
+    Select-Object WindowsProductName, WindowsVersion, OsHardwareAbstractionLayer
 
 # Редакція Windows
 (Get-CimInstance Win32_OperatingSystem).Caption
@@ -362,10 +366,12 @@ Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsHardwareA
 [System.Environment]::OSVersion.Version
 
 # Ліцензія
-Get-CimInstance -ClassName SoftwareLicensingProduct | Where-Object {$_.PartialProductKey} | Select-Object Name, LicenseStatus
+Get-CimInstance -ClassName SoftwareLicensingProduct |
+    Where-Object {$_.PartialProductKey} | Select-Object Name, LicenseStatus
 
 # Функції Windows
-Get-WindowsOptionalFeature -Online | Where-Object {$_.State -eq "Enabled"} | Select-Object FeatureName
+Get-WindowsOptionalFeature -Online | Where-Object {$_.State -eq "Enabled"} |
+    Select-Object FeatureName
 
 # Чи це Server?
 (Get-CimInstance Win32_OperatingSystem).ProductType

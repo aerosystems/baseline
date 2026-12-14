@@ -700,8 +700,7 @@ pstree -p
 
 # systemd(1)─┬─ModemManager(789)───2*[{ModemManager}]
 #            ├─NetworkManager(654)───2*[{NetworkManager}]
-#            ├─gdm(678)───gdm-session-wor(890)───gdm-wayland-ses(891)─┬─...
-#            │                                                        └─gnome-shell(892)
+#            ├─gdm(678)───gdm-session-wor(890)───gdm-wayland-ses(891)───...
 #            ├─sshd(567)───sshd(1234)───bash(1235)───vim(1236)
 #            └─systemd-journal(234)
 ```

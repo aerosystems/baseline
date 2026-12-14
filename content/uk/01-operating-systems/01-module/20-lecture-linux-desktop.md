@@ -132,10 +132,11 @@ gsettings reset org.gnome.desktop.interface color-scheme # повернути с
 # Корисні приклади
 gsettings set org.gnome.desktop.interface clock-show-seconds true
 gsettings set org.gnome.desktop.interface show-battery-percentage true
-gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close'
+gsettings set org.gnome.desktop.wm.preferences button-layout \
+    'appmenu:minimize,maximize,close'
 gsettings set org.gnome.mutter center-new-windows true
 
-dconf dump /org/gnome/desktop/interface/     # усі змінені ключі розділу у форматі INI
+dconf dump /org/gnome/desktop/interface/     # змінені ключі розділу у форматі INI
 ```
 
 Зверніть увагу на різницю між `color-scheme` і `gtk-theme`. Сучасні програми на GTK4 і libadwaita (Files, Settings, Text Editor) мають лише світлий і темний варіант і слухаються `color-scheme`; ключ `gtk-theme` впливає тільки на старіші програми GTK3. Тому «встановив тему, а половина вікон не змінилась» — це не помилка, а два покоління бібліотеки.
@@ -243,7 +244,8 @@ Categories=Utility;
 | `Hidden=true` | Файл «вимкнено»: так можна перекрити системний файл власним |
 
 ```bash
-desktop-file-validate ~/.local/share/applications/backup.desktop   # перевірити синтаксис
+# перевірити синтаксис
+desktop-file-validate ~/.local/share/applications/backup.desktop
 gtk-launch backup                      # запустити за іменем файлу без .desktop
 ```
 
@@ -296,7 +298,7 @@ journalctl --user -u sync-notes.service -f         # журнал наживо
 xdg-mime query filetype звіт.pdf                     # application/pdf
 xdg-mime query default application/pdf               # org.gnome.Evince.desktop
 xdg-mime default org.gnome.Evince.desktop application/pdf
-xdg-open звіт.pdf                                     # відкрити так, як відкрило б середовище
+xdg-open звіт.pdf                                    # як подвійне клацання
 cat ~/.config/mimeapps.list
 ```
 

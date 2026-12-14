@@ -57,7 +57,7 @@ selfCheck:
 
 Потоковий шифр породжує з ключа псевдовипадкову послідовність — **гаму** — і накладає її на відкритий текст побітовим XOR:
 
-C_i = P_i ⊕ G_i
+Cᵢ = Pᵢ ⊕ Gᵢ
 
 Розшифрування виконується тією самою операцією, бо XOR є самооберненою: (P ⊕ G) ⊕ G = P.
 
@@ -113,11 +113,11 @@ C₁ ⊕ C₂ = (P₁ ⊕ G) ⊕ (P₂ ⊕ G) = P₁ ⊕ P₂
 
 | Режим | Формула | Розпаралелювання | Потребує IV | Застосування |
 |-------|---------|------------------|-------------|--------------|
-| ECB | C_i = E(P_i) | так | ні | **не застосовувати** |
-| CBC | C_i = E(P_i ⊕ C_{i−1}) | лише розшифрування | так | TLS до версії 1.2, старі формати файлів |
-| CFB | C_i = P_i ⊕ E(C_{i−1}) | лише розшифрування | так | потік із блочного шифру |
-| OFB | C_i = P_i ⊕ G_i, G_i = E(G_{i−1}) | ні | так | канали з шумом |
-| CTR | C_i = P_i ⊕ E(nonce ‖ i) | так | так (nonce) | основа сучасних режимів |
+| ECB | Cᵢ = E(Pᵢ) | так | ні | **не застосовувати** |
+| CBC | Cᵢ = E(Pᵢ ⊕ Cᵢ₋₁) | лише розшифрування | так | TLS до версії 1.2, старі формати файлів |
+| CFB | Cᵢ = Pᵢ ⊕ E(Cᵢ₋₁) | лише розшифрування | так | потік із блочного шифру |
+| OFB | Cᵢ = Pᵢ ⊕ Gᵢ, Gᵢ = E(Gᵢ₋₁) | ні | так | канали з шумом |
+| CTR | Cᵢ = Pᵢ ⊕ E(nonce ‖ i) | так | так (nonce) | основа сучасних режимів |
 
 Це п'ять класичних режимів зі стандарту NIST SP 800-38A. На практиці сьогодні найчастіше трапляються два інші, побудовані на їхній основі: **GCM** (CTR плюс перевірка цілісності — TLS 1.3, IPsec, SSH) і **XTS** (спеціальний режим для дисків — BitLocker, FileVault, LUKS: шифрує сектор на місці, не збільшуючи його розміру).
 
@@ -244,7 +244,8 @@ int main() {
     std::cout << "=== ECB ===\n";
     std::vector<std::string> ecb;
     for (size_t i = 0; i < data.size(); i += BLOCK) {
-        std::vector<unsigned char> block(data.begin() + i, data.begin() + i + BLOCK);
+        std::vector<unsigned char> block(data.begin() + i,
+                                         data.begin() + i + BLOCK);
         ecb.push_back(toHex(encryptBlock(block, key)));
         std::cout << "  блок " << i / BLOCK + 1 << ": " << ecb.back() << "\n";
     }
@@ -255,7 +256,8 @@ int main() {
     std::vector<unsigned char> previous(BLOCK, 0x5A);   // вектор ініціалізації
     std::vector<std::string> cbc;
     for (size_t i = 0; i < data.size(); i += BLOCK) {
-        std::vector<unsigned char> block(data.begin() + i, data.begin() + i + BLOCK);
+        std::vector<unsigned char> block(data.begin() + i,
+                                         data.begin() + i + BLOCK);
         for (size_t j = 0; j < BLOCK; j++) {
             block[j] ^= previous[j];               // зчеплення з попереднім блоком
         }

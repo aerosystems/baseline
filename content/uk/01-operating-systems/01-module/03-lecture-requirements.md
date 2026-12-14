@@ -210,7 +210,8 @@ aa-status   # AppArmor: профілі програм
 
 # 4. Firewall
 sudo ufw status
-sudo nft list ruleset      # сучасний інтерфейс; iptables на Ubuntu — обгортка над ним
+# nftables — сучасний інтерфейс; iptables на Ubuntu — обгортка над ним
+sudo nft list ruleset
 
 # 5. Аудит
 sudo ausearch -m avc -ts recent  # SELinux відмови

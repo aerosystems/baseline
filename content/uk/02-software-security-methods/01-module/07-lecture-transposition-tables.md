@@ -126,7 +126,8 @@ std::string normalize(const std::string& text) {
     std::string result;
     for (char c : text) {
         if (!std::isspace(static_cast<unsigned char>(c))) {
-            result += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            result += static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
         }
     }
     return result;
@@ -255,10 +256,12 @@ int main() {
 #include <string>
 #include <vector>
 
-std::vector<int> getColumnOrder(const std::string& keyword);  // з попереднього прикладу
+// з попереднього прикладу
+std::vector<int> getColumnOrder(const std::string& keyword);
 std::string normalize(const std::string& text);
 
-std::string keywordEncrypt(const std::string& plaintext, const std::string& keyword) {
+std::string keywordEncrypt(const std::string& plaintext,
+                           const std::string& keyword) {
     int columns = static_cast<int>(keyword.size());
     std::string text = normalize(plaintext);
     while (text.size() % columns != 0) text += 'X';
@@ -275,7 +278,8 @@ std::string keywordEncrypt(const std::string& plaintext, const std::string& keyw
     return ciphertext;
 }
 
-std::string keywordDecrypt(const std::string& ciphertext, const std::string& keyword) {
+std::string keywordDecrypt(const std::string& ciphertext,
+                           const std::string& keyword) {
     int columns = static_cast<int>(keyword.size());
     int rows = static_cast<int>(ciphertext.size()) / columns;
     std::vector<int> order = getColumnOrder(keyword);
@@ -390,7 +394,8 @@ std::string magicSquareEncrypt(const std::string& plaintext,
 
         for (int row = 0; row < n; ++row) {
             for (int col = 0; col < n; ++col) {
-                numbered.push_back({ square[row][col], text[start + row * n + col] });
+                numbered.push_back({ square[row][col],
+                                     text[start + row * n + col] });
             }
         }
 
@@ -408,7 +413,8 @@ int main() {
         {  4, 15, 14,  1 }
     };
 
-    std::cout << "Зашифровано: " << magicSquareEncrypt("ATTACK AT DAWN", MAGIC_4x4) << "\n";
+    std::cout << "Зашифровано: "
+              << magicSquareEncrypt("ATTACK AT DAWN", MAGIC_4x4) << "\n";
     return 0;
 }
 ```

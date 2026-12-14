@@ -402,8 +402,8 @@ pstree -p $$
 Зомбі можна створити однією командою — це безпечно:
 
 ```bash
-bash -c 'sleep 1 & exec sleep 30' &   # дитина sleep 1 завершиться, а батько
-                                       # (тепер це sleep 30) ніколи не викличе wait()
+# дитина sleep 1 завершиться, а батько (тепер це sleep 30) ніколи не викличе wait()
+bash -c 'sleep 1 & exec sleep 30' &
 sleep 2
 ps -o pid,ppid,stat,cmd --ppid $!     # Z  [sleep] <defunct>
 ```

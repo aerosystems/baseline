@@ -231,7 +231,8 @@ cat /proc/interrupts
 cat /proc/interrupts | head -20
 
 # Виділити найактивніші: сума лічильників усіх ядер для кожного рядка
-awk 'NR > 1 { s = 0; for (i = 2; i <= NF; i++) if ($i ~ /^[0-9]+$/) s += $i; print s, $0 }' \
+awk 'NR > 1 { s = 0; for (i = 2; i <= NF; i++) if ($i ~ /^[0-9]+$/) s += $i
+              print s, $0 }' \
     /proc/interrupts | sort -rn | head -10
 
 # Моніторинг переривань в реальному часі

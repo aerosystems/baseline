@@ -379,15 +379,58 @@ function codeLine(line) {
     .replace(/\p{Extended_Pictographic}|[▣▢⊞⊕⊙␣⋮‖▏╱╲╳╭╮╰╯ᵢₙₖₘⱼ₋₊₀-₉✓✗]/gu, glyph => CODE_GLYPHS[glyph] ?? '*');
   const grown = [...replaced].length - [...line].length;
   if (!grown || !FRAME.test(line)) return replaced;
-  // The frame's right border: take the added columns from the spaces before
-  // it, or give the lost ones back
-  return replaced.replace(/( *)([│║┃|]\s*)$/, (_, spaces, end) =>
-    (grown > 0 ? spaces.slice(0, Math.max(1, spaces.length - grown)) : spaces + ' '.repeat(-grown)) + end);
+  // Keep the frame: the added columns come out of the first run of two or
+  // more spaces after the first change (a cell or the padding before a
+  // border, nested boxes included); lost columns go back into it
+  const chars = [...replaced];
+  const original = [...line];
+  let first = 0;
+  while (first < chars.length && chars[first] === original[first]) first++;
+  const tail = chars.slice(first).join('');
+  const after = tail.match(/ {2,}/);
+  let at;
+  let length;
+  if (after) {
+    at = first + [...tail.slice(0, after.index)].length;
+    length = after[0].length;
+  } else {
+    // none after it: the last run of spaces before it, past the left border
+    const head = chars.slice(0, first).join('');
+    const runs = [...head.matchAll(/ {2,}/g)];
+    const before = runs.at(-1);
+    if (!before) return replaced;
+    at = [...head.slice(0, before.index)].length;
+    length = before[0].length;
+  }
+  const resized = grown > 0 ? Math.max(1, length - grown) : length - grown;
+  return chars.slice(0, at).join('') + ' '.repeat(resized) + chars.slice(at + length).join('');
 }
 
 /** Every fenced block of a markdown text set in characters the code font has */
 export function codeGlyphs(markdown) {
   return markdown.split(/(^```[\s\S]*?^```[ \t]*$)/m)
     .map((part, i) => i % 2 ? part.split('\n').map(codeLine).join('\n') : part)
+    .join('');
+}
+
+// Super- and subscripts typed as Unicode («a⁻¹», «Hₖ», «2⁴⁰») and symbols
+// like ⊕: Times New Roman has only ¹²³, so Word drew the rest from another
+// font. In running text they become Word's own superscript and subscript
+// (Pandoc ^…^, ~…~) and a Cambria Math run for the symbols.
+const PROSE_SUPERSCRIPT = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+', 'ˣ': 'x', 'ᵏ': 'k', 'ⁿ': 'n', 'ᵉ': 'e', 'ᵈ': 'd', 'ⁱ': 'i' };
+const PROSE_SUBSCRIPT = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₋': '−', '₊': '+', 'ᵢ': 'i', 'ⱼ': 'j', 'ₖ': 'k', 'ₙ': 'n', 'ₘ': 'm' };
+const MATH_SYMBOLS = /[⊕⊙⊞✓⊗∧∨¬≡∑∏√∞]/gu;
+
+function proseLine(text) {
+  return text
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ˣᵏⁿᵉᵈⁱ]+/gu, run => `^${[...run].map(c => PROSE_SUPERSCRIPT[c]).join('')}^`)
+    .replace(/[₀₁₂₃₄₅₆₇₈₉₋₊ᵢⱼₖₙₘ]+/gu, run => `~${[...run].map(c => PROSE_SUBSCRIPT[c]).join('')}~`)
+    .replace(MATH_SYMBOLS, symbol => `[${symbol}]{custom-style="MathSymbol"}`);
+}
+
+/** Running text (never code: fenced blocks and inline `code` stay as typed) set in characters the body font has */
+export function proseScripts(markdown) {
+  return markdown.split(/(^```[\s\S]*?^```[ \t]*$)/m)
+    .map((part, i) => i % 2 ? part : part.split(/(`[^`\n]*`)/).map((piece, j) => j % 2 ? piece : proseLine(piece)).join(''))
     .join('');
 }

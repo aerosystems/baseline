@@ -39,7 +39,7 @@ import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   LAYOUT, PAGE_BREAK, applyTemplateSection, buildWithPages, codeGlyphs, contentsPage, literatureSection, numberCaptions,
-  printedTitle, unbrokenRanges,
+  printedTitle, proseScripts, unbrokenRanges,
   paragraph, raw, reversePage, titlePage
 } from './lib/package.mjs';
 
@@ -133,7 +133,7 @@ function labSection(lab, title, criteria, literature) {
   const cut = body.search(/^## Критерії оцінювання\s*$/m);
   if (cut === -1) throw new Error(`${lab.key}: no "## Критерії оцінювання" section to replace`);
 
-  const text = codeGlyphs(numberCaptions(packageText(body.slice(0, cut).trimEnd()), lab.number))
+  const text = proseScripts(codeGlyphs(numberCaptions(packageText(body.slice(0, cut).trimEnd()), lab.number)))
     .replace(/^\*\*Тривалість:\*\*.*$/m, `**Тривалість:** ${academicHours(lab.hours)}.`);
 
   if (!literature) throw new Error(`lab ${lab.number}: no literature in the package config`);
@@ -194,7 +194,7 @@ function build(courseDir, programId) {
 
   const entries = [
     { title: 'Інструкція з охорони праці', marker: 'ІНСТРУКЦІЯ З ОХОРОНИ ПРАЦІ' },
-    ...labs.map(lab => ({ number: `№ ${lab.number}`, title: titleOf(lab), marker: `ЛАБОРАТОРНЕ ЗАНЯТТЯ № ${lab.number}` })),
+    ...labs.map(lab => ({ number: `№${lab.number}`, title: titleOf(lab), marker: `ЛАБОРАТОРНЕ ЗАНЯТТЯ № ${lab.number}` })),
     { title: 'Рекомендована література', marker: 'РЕКОМЕНДОВАНА ЛІТЕРАТУРА' }
   ];
 

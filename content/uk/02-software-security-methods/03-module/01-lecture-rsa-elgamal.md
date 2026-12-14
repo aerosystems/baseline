@@ -268,7 +268,7 @@ public:
         u64 phi = (p - 1) * (q - 1);
 
         e_ = 65537;
-        if (e_ >= phi) e_ = 17;                        // для малих навчальних ключів
+        if (e_ >= phi) e_ = 17;                  // для малих навчальних ключів
         while (gcd(e_, phi) != 1) e_ += 2;
 
         d_ = modInverse(e_, phi);
@@ -293,7 +293,8 @@ private:
 int main() {
     RSA rsa(61, 53);
 
-    std::cout << "n = " << rsa.modulus() << ", e = " << rsa.e() << ", d = " << rsa.d() << "\n";
+    std::cout << "n = " << rsa.modulus() << ", e = " << rsa.e()
+              << ", d = " << rsa.d() << "\n";
 
     u64 message = 65;
     u64 cipher = rsa.encrypt(message);
@@ -485,7 +486,8 @@ public:
     }
 
     void printPublicKey() const {
-        std::cout << "Відкритий ключ: (p=" << p_ << ", g=" << g_ << ", y=" << y_ << ")\n";
+        std::cout << "Відкритий ключ: (p=" << p_ << ", g=" << g_
+                  << ", y=" << y_ << ")\n";
     }
 
 private:
@@ -499,8 +501,10 @@ int main() {
     u64 message = 123;
     std::pair<u64, u64> cipher = elgamal.encrypt(message);
 
-    std::cout << "Шифротекст:   (" << cipher.first << ", " << cipher.second << ")\n";
-    std::cout << "Розшифровано: " << elgamal.decrypt(cipher.first, cipher.second) << "\n";
+    std::cout << "Шифротекст:   (" << cipher.first << ", "
+              << cipher.second << ")\n";
+    std::cout << "Розшифровано: "
+              << elgamal.decrypt(cipher.first, cipher.second) << "\n";
     return 0;
 }
 ```

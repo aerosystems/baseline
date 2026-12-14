@@ -263,7 +263,8 @@ Windows Resiliency Initiative: засоби захисту мають посту
 
 ```bash
 # Чи вимагає ядро підписів модулів
-cat /sys/module/module/parameters/sig_enforce 2>/dev/null || echo "параметр недоступний"
+cat /sys/module/module/parameters/sig_enforce 2>/dev/null \
+    || echo "параметр недоступний"
 
 # Стан Secure Boot
 mokutil --sb-state 2>/dev/null || echo "mokutil не встановлено"

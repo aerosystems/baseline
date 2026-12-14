@@ -57,7 +57,7 @@ Linux завжди має текстовий режим, навіть без г�
 ```
 
 ```bash
-tty                         # /dev/tty3 — текстова консоль, /dev/pts/0 — псевдотермінал
+tty                         # /dev/tty3 — консоль, /dev/pts/0 — псевдотермінал
 who                         # хто де працює: tty2, pts/0 …
 w                           # те саме плюс навантаження і поточна команда
 sudo chvt 3                 # перемкнутися на tty3 командою
@@ -259,12 +259,12 @@ sudo apt update 2>&1 | tee ~/apt.log
 # ~/.bashrc
 HISTSIZE=50000                     # команд у пам'яті
 HISTFILESIZE=100000                # команд у файлі ~/.bash_history
-HISTCONTROL=ignoreboth:erasedups   # без дублікатів і команд, що починаються з пробілу
+HISTCONTROL=ignoreboth:erasedups   # без дублікатів і команд із пробілом на початку
 shopt -s histappend                # дописувати історію, а не перезаписувати
 
 alias ll='ls -lah'
 alias ..='cd ..'
-mkcd() { mkdir -p "$1" && cd "$1"; }    # функція: створити каталог і перейти в нього
+mkcd() { mkdir -p "$1" && cd "$1"; }  # функція: створити каталог і перейти в нього
 ```
 
 ```bash

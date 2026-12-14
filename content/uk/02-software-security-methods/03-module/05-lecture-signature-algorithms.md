@@ -89,7 +89,8 @@ RSA-підпис уже розглянуто в темі «Електронни�
 #include <vector>
 #include <string>
 
-std::vector<unsigned char> signPss(EVP_PKEY* privateKey, const std::string& message) {
+std::vector<unsigned char> signPss(EVP_PKEY* privateKey,
+                                   const std::string& message) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     EVP_PKEY_CTX* pkeyCtx = nullptr;
 
@@ -99,11 +100,13 @@ std::vector<unsigned char> signPss(EVP_PKEY* privateKey, const std::string& mess
 
     size_t length = 0;
     EVP_DigestSign(ctx, nullptr, &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
 
     std::vector<unsigned char> signature(length);
     EVP_DigestSign(ctx, signature.data(), &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
     signature.resize(length);
 
     EVP_MD_CTX_free(ctx);
@@ -120,8 +123,8 @@ bool verifyPss(EVP_PKEY* publicKey, const std::string& message,
     EVP_PKEY_CTX_set_rsa_pss_saltlen(pkeyCtx, RSA_PSS_SALTLEN_DIGEST);
 
     bool ok = EVP_DigestVerify(ctx, signature.data(), signature.size(),
-                               reinterpret_cast<const unsigned char*>(message.data()),
-                               message.size()) == 1;
+            reinterpret_cast<const unsigned char*>(message.data()),
+            message.size()) == 1;
     EVP_MD_CTX_free(ctx);
     return ok;
 }
@@ -321,17 +324,20 @@ EVP_PKEY* generateEcKey() {
     return EVP_EC_gen("P-256");        // крива SECP256R1
 }
 
-std::vector<unsigned char> signEcdsa(EVP_PKEY* privateKey, const std::string& message) {
+std::vector<unsigned char> signEcdsa(EVP_PKEY* privateKey,
+                                     const std::string& message) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     EVP_DigestSignInit(ctx, nullptr, EVP_sha256(), nullptr, privateKey);
 
     size_t length = 0;
     EVP_DigestSign(ctx, nullptr, &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
 
     std::vector<unsigned char> signature(length);
     EVP_DigestSign(ctx, signature.data(), &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
     signature.resize(length);
 
     EVP_MD_CTX_free(ctx);
@@ -344,8 +350,8 @@ bool verifyEcdsa(EVP_PKEY* publicKey, const std::string& message,
     EVP_DigestVerifyInit(ctx, nullptr, EVP_sha256(), nullptr, publicKey);
 
     bool ok = EVP_DigestVerify(ctx, signature.data(), signature.size(),
-                               reinterpret_cast<const unsigned char*>(message.data()),
-                               message.size()) == 1;
+            reinterpret_cast<const unsigned char*>(message.data()),
+            message.size()) == 1;
     EVP_MD_CTX_free(ctx);
     return ok;
 }
@@ -889,7 +895,7 @@ openssl pkey -in ed25519.pem -pubout 2>/dev/null | wc -c
 
 - над бінарним полем GF(2^m)
 - над простим полем GF(p), як у NIST
-- над кільцем лишків Z_n
+- над кільцем лишків Zₙ
 - над полем дійсних чисел
 
 **7.** Яку хеш-функцію передбачає ДСТУ 4145?

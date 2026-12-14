@@ -107,7 +107,8 @@ gsettings set org.gnome.desktop.interface cursor-size 32
 ### Темний режим
 
 ```bash
-gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'   # 'default' — світлий
+# 'prefer-dark' — темний, 'default' — світлий
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 GTK_THEME=Adwaita:dark gimp          # темний варіант для однієї програми GTK3
 ```
 
@@ -174,8 +175,8 @@ fc-list | grep -i inter               # перевірити
 # З пакетів
 sudo apt install fonts-noto-core fonts-noto-color-emoji   # Noto й кольорові емодзі
 sudo apt install fonts-jetbrains-mono fonts-firacode fonts-cascadia-code
-sudo apt install fonts-liberation                         # заміна Arial, Times, Courier
-sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft: завантажує їх із мережі
+sudo apt install fonts-liberation   # заміна Arial, Times, Courier
+sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft (з мережі)
 ```
 
 Таблиця 2 — Популярні шрифти
@@ -198,7 +199,7 @@ sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft: зава�
 S=org.gnome.desktop.interface
 gsettings set $S font-name 'Noto Sans 11'
 gsettings set $S monospace-font-name 'JetBrains Mono 11'
-gsettings set $S font-antialiasing 'grayscale'   # none, grayscale, rgba (субпіксельне)
+gsettings set $S font-antialiasing 'grayscale'   # none, grayscale, rgba (субпікс.)
 gsettings set $S font-hinting 'slight'           # none, slight, medium, full
 ```
 
@@ -274,9 +275,10 @@ FC_DEBUG=1024 fc-match sans-serif 2>&1 | head   # які файли конфіг
 ### Налаштування
 
 ```bash
-sudo apt install cups                  # зазвичай уже встановлено на робочих станціях
+sudo apt install cups                  # зазвичай уже встановлено
 systemctl status cups
-sudo usermod -aG lpadmin $USER         # право адмініструвати принтери (після повторного входу)
+# право адмініструвати принтери (діє після повторного входу)
+sudo usermod -aG lpadmin $USER
 xdg-open http://localhost:631          # вебінтерфейс: Administration → Add Printer
 
 lpinfo -v                              # які пристрої бачить CUPS (USB, мережа)
@@ -307,7 +309,7 @@ sudo cupsdisable Office                # зупинити чергу; cupsenable
 
 ```bash
 sudo tail -f /var/log/cups/error_log   # журнал помилок
-sudo cupsctl --debug-logging           # докладний журнал; --no-debug-logging — вимкнути
+sudo cupsctl --debug-logging           # докладний журнал (--no-debug-logging)
 lpstat -t                              # повний стан: служба, черги, завдання
 echo "Пробний друк" | lp -d Office     # найпростіше пробне завдання
 ```

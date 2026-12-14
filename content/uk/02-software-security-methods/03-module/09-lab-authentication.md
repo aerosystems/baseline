@@ -15,7 +15,7 @@ preview: "Реалізація системи ідентифікації та а
 
 **Мета:** вивчити принципи ідентифікації та аутентифікації користувачів. Реалізувати безпечну систему аутентифікації з хешуванням паролів, challenge-response протоколом та двофакторною аутентифікацією.
 
-**Обладнання:** ПК з встановленим C++ компілятором (MSVC, MinGW або GCC); Середовище розробки (Visual Studio, VS Code); утиліта oathtool або застосунок-автентифікатор із підтримкою SHA256.
+**Обладнання:** ПК з встановленим C++ компілятором (MSVC, MinGW або GCC); середовище розробки (Visual Studio, VS Code); утиліта oathtool або застосунок-автентифікатор із підтримкою SHA256.
 
 **Тривалість:** 2 академічні години.
 
@@ -23,7 +23,7 @@ preview: "Реалізація системи ідентифікації та а
 
 | Вимога | Опис |
 |--------|------|
-| **Знання** | Лекція «Ідентифікація та аутентифікація. Загрози безпеки», ЛР7 (SHA-256) |
+| **Знання** | Лекція «Ідентифікація та аутентифікація. Загрози безпеки», лабораторна робота про SHA (SHA-256) |
 | **Навички** | Хеш-функції, робота з файлами |
 | **Середовище** | ПК з встановленим C++ компілятором (MSVC, MinGW або GCC) |
 
@@ -178,7 +178,7 @@ TOTP = HOTP(K, T) = Truncate(HMAC(K, T)) mod 10^6
    X = 30 (секунд)
 ```
 
-Генератор TOTP у цій роботі використовує HMAC-SHA256, бо SHA-256 уже реалізовано в ЛР7. Застосунки, що підтримують параметр `algorithm=SHA256` (Aegis, 2FAS, FreeOTP), покажуть ті самі коди, а Google Authenticator завжди рахує HMAC-SHA1, тож з ним коди не збіжуться. Для перевірки реалізації RFC 6238 містить тестові вектори: з ключем `12345678901234567890123456789012` (ASCII, 32 байти), 8 цифрами й SHA-256 у момент T = 59 с код має дорівнювати **46119246**.
+Генератор TOTP у цій роботі використовує HMAC-SHA256, бо SHA-256 уже реалізовано в лабораторній роботі про SHA. Застосунки, що підтримують параметр `algorithm=SHA256` (Aegis, 2FAS, FreeOTP), покажуть ті самі коди, а Google Authenticator завжди рахує HMAC-SHA1, тож з ним коди не збіжуться. Для перевірки реалізації RFC 6238 містить тестові вектори: з ключем `12345678901234567890123456789012` (ASCII, 32 байти), 8 цифрами й SHA-256 у момент T = 59 с код має дорівнювати **46119246**.
 
 ## Приклад виконання
 
@@ -192,7 +192,8 @@ TOTP = HOTP(K, T) = Truncate(HMAC(K, T)) mod 10^6
 #include <sstream>
 #include <iomanip>
 
-// Клас SHA256 узято з лабораторної роботи №7 — підключіть його файл до проєкту
+// Клас SHA256 узято з лабораторної роботи про SHA — підключіть його файл
+// до проєкту
 std::string sha256(const std::string& message);
 
 using Bytes = std::vector<unsigned char>;
@@ -226,7 +227,8 @@ public:
     // Спрощений аналог PBKDF2: багаторазове хешування пари «сіль + пароль».
     // Ітерації роблять перевірку одного пароля повільною, тому перебір
     // мільярдів варіантів стає непрактичним.
-    static std::string hashPassword(const std::string& password, const Bytes& salt) {
+    static std::string hashPassword(const std::string& password,
+                                    const Bytes& salt) {
         std::string digest = sha256(toHex(salt) + password);
 
         for (int i = 1; i < ITERATIONS; ++i) {
@@ -345,7 +347,7 @@ double measure(Compare compare, const std::string& secret,
     const int REPEATS = 200000;
     auto start = std::chrono::high_resolution_clock::now();
 
-    volatile bool sink = false;               // заважає оптимізатору прибрати виклик
+    volatile bool sink = false;  // заважає оптимізатору прибрати виклик
     for (int i = 0; i < REPEATS; ++i) {
         sink = compare(secret, attempt);
     }
@@ -409,7 +411,7 @@ int main() {
 #include <sstream>
 #include <iomanip>
 
-std::string sha256(const std::string& message);   // з лабораторної роботи №7
+std::string sha256(const std::string& message);   // з лабораторної роботи про SHA
 
 // Challenge-response: пароль мережею не передається.
 // Сервер надсилає випадкове число, клієнт доводить знання пароля,
@@ -417,7 +419,7 @@ std::string sha256(const std::string& message);   // з лабораторної
 class ChallengeResponseAuth {
 public:
     void registerUser(const std::string& username, const std::string& password) {
-        users_[username] = sha256(password);      // у робочій системі — сіль і PBKDF2
+        users_[username] = sha256(password);  // у робочій системі — сіль і PBKDF2
         std::cout << "[SERVER] Користувача '" << username << "' зареєстровано\n";
     }
 
@@ -527,7 +529,7 @@ int main() {
 #include <iomanip>
 #include <sstream>
 
-// Хеш-функція з лабораторної роботи №7. TOTP за RFC 6238 припускає
+// Хеш-функція з лабораторної роботи про SHA. TOTP за RFC 6238 припускає
 // SHA-1, SHA-256 або SHA-512; тут використано SHA-256.
 std::string sha256(const std::string& message);
 std::vector<unsigned char> sha256Raw(const std::string& message);

@@ -414,7 +414,8 @@ def metrics(name, segments, procs):
     rows = []
     for p, arrival, burst in procs:
         tat = done[p] - arrival
-        rows.append((p, arrival, burst, done[p], tat, tat - burst, first[p] - arrival))
+        rows.append((p, arrival, burst, done[p], tat, tat - burst,
+                     first[p] - arrival))
     n = len(rows)
     avg = (sum(r[4] for r in rows) / n, sum(r[5] for r in rows) / n,
            sum(r[6] for r in rows) / n)

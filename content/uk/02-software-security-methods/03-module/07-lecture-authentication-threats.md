@@ -198,13 +198,15 @@ std::string hashPasswordArgon2(const std::string& password) {
 }
 
 bool verifyArgon2(const std::string& password, const std::string& stored) {
-    return crypto_pwhash_str_verify(stored.c_str(), password.c_str(), password.size()) == 0;
+    return crypto_pwhash_str_verify(stored.c_str(), password.c_str(),
+                                    password.size()) == 0;
 }
 
 // ===== PBKDF2 засобами OpenSSL, якщо libsodium недоступна =====
-std::vector<unsigned char> hashPasswordPbkdf2(const std::string& password,
-                                              const std::vector<unsigned char>& salt,
-                                              int iterations = 600000) {
+std::vector<unsigned char> hashPasswordPbkdf2(
+    const std::string& password,
+    const std::vector<unsigned char>& salt,
+    int iterations = 600000) {
     std::vector<unsigned char> key(32);
 
     PKCS5_PBKDF2_HMAC(password.c_str(), static_cast<int>(password.size()),
@@ -265,9 +267,11 @@ std::vector<unsigned char> hmacSha256(const std::vector<unsigned char>& key,
                                       const std::vector<unsigned char>& message);
 
 // TOTP за RFC 6238: код залежить від номера 30-секундного інтервалу.
-// Тут використано HMAC-SHA256 з лабораторних робіт про SHA й аутентифікацію. Google Authenticator завжди
+// Тут використано HMAC-SHA256 з лабораторних робіт про SHA й аутентифікацію.
+// Google Authenticator завжди
 // рахує HMAC-SHA1, тому для звірки потрібен автентифікатор із SHA256
-std::string generateTotp(const std::vector<unsigned char>& secret, int interval = 30) {
+std::string generateTotp(const std::vector<unsigned char>& secret,
+                         int interval = 30) {
     uint64_t counter = static_cast<uint64_t>(std::time(nullptr)) / interval;
 
     std::vector<unsigned char> message(8);
@@ -423,7 +427,8 @@ bool loginVulnerable(const std::string& username, const std::string& password) {
 
 // БЕЗПЕЧНИЙ КОД: структура запиту стала, дані передаються параметрами.
 // За логіном дістаємо збережений хеш, а пароль перевіряємо Argon2id
-bool loginSafe(sqlite3* db, const std::string& username, const std::string& password) {
+bool loginSafe(sqlite3* db, const std::string& username,
+               const std::string& password) {
     const char* query = "SELECT password_hash FROM users WHERE username = ?";
 
     sqlite3_stmt* stmt = nullptr;
@@ -432,8 +437,9 @@ bool loginSafe(sqlite3* db, const std::string& username, const std::string& pass
 
     bool ok = false;
     if (sqlite3_step(stmt) == SQLITE_ROW) {
-        const char* stored = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        ok = verifyArgon2(password, stored);     // див. розділ про зберігання паролів
+        const char* stored =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        ok = verifyArgon2(password, stored);  // див. розділ про зберігання паролів
     }
     sqlite3_finalize(stmt);
     return ok;
@@ -792,7 +798,8 @@ int main() {
 
 2. Зберіть і запустіть:
 ```bash
-# sha256.cpp — з ЛР7, hmac_sha256.cpp — HMAC-SHA256 з ЛР10
+# sha256.cpp — з лабораторної роботи про SHA,
+# hmac_sha256.cpp — HMAC-SHA256 з лабораторної роботи про аутентифікацію
 g++ -std=c++17 my_totp.cpp sha256.cpp hmac_sha256.cpp -o my_totp
 ./my_totp
 ```

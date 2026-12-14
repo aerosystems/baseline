@@ -408,7 +408,7 @@ ls -l /bin/sh                  # у Debian і Ubuntu це dash, не bash
 ```bash
 sudo pacman -Syu               # оновити всю систему — лише так
 sudo pacman -S nginx           # встановити
-yay -S visual-studio-code-bin  # з AUR через помічник yay (спершу — перегляд PKGBUILD)
+yay -S visual-studio-code-bin  # з AUR через помічник yay (спершу — огляд PKGBUILD)
 ```
 
 ### Enterprise-дистрибутиви

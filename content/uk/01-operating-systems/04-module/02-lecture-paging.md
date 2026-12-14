@@ -217,7 +217,7 @@ ChromeOS і Android це помітно зменшило кількість за
 програм; у Fedora й Arch MGLRU увімкнено за замовчуванням.
 
 ```bash
-cat /sys/kernel/mm/lru_gen/enabled 2>/dev/null   # ненульове значення — MGLRU увімкнено
+cat /sys/kernel/mm/lru_gen/enabled 2>/dev/null   # ненульове — MGLRU увімкнено
 ```
 
 ### Аномалія Біледі

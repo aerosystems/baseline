@@ -7,14 +7,14 @@ labNumber: 3
 subject: pmzi
 duration: "2 академічні години"
 equipment:
-  - "ПК з компілятором або інтерпретатором мови програмування за вибором студента"
+  - "ПК з компілятором мови C++ (MSVC, MinGW або GCC)"
   - "Середовище розробки (Visual Studio, VS Code або інше)"
 preview: "Реалізація шифрів перестановки з використанням таблиць."
 ---
 
 **Мета:** вивчити принципи шифрування методом перестановки; навчитися шифрувати й розшифровувати текст простою шифруючою таблицею, таблицею з ключовим словом і подвійною перестановкою; оцінити стійкість цих шифрів і реалізувати їх мовою C++.
 
-**Обладнання:** ПК з компілятором або інтерпретатором мови програмування за вибором студента; Середовище розробки (Visual Studio, VS Code або інше).
+**Обладнання:** ПК з компілятором мови C++ (MSVC, MinGW або GCC); середовище розробки (Visual Studio, VS Code або інше).
 
 **Тривалість:** 2 академічні години.
 
@@ -24,7 +24,7 @@ preview: "Реалізація шифрів перестановки з вико
 |--------|------|
 | **Знання** | Лекція «Шифруючі таблиці. Магічні квадрати», самостійна тема «Криптоаналіз. Частотний аналіз» |
 | **Навички** | Робота з двовимірними масивами |
-| **Середовище** | ПК з компілятором або інтерпретатором мови програмування за вибором студента |
+| **Середовище** | ПК з компілятором мови C++ (MSVC, MinGW або GCC) |
 
 ## Теоретичні відомості
 
@@ -173,7 +173,8 @@ std::string normalize(const std::string& text) {
     std::string result;
     for (char c : text) {
         if (!std::isspace(static_cast<unsigned char>(c))) {
-            result += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            result += static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
         }
     }
     return result;
@@ -230,7 +231,8 @@ int main() {
 
     std::string ciphertext = simpleEncrypt(plaintext, columns);
     std::cout << "Шифротекст:         " << ciphertext << "\n";
-    std::cout << "Розшифровано:       " << simpleDecrypt(ciphertext, columns) << "\n";
+    std::cout << "Розшифровано:       "
+              << simpleDecrypt(ciphertext, columns) << "\n";
 
     return 0;
 }
@@ -280,13 +282,15 @@ std::string normalize(const std::string& text) {
     std::string result;
     for (char c : text) {
         if (!std::isspace(static_cast<unsigned char>(c))) {
-            result += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            result += static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
         }
     }
     return result;
 }
 
-std::string keywordEncrypt(const std::string& plaintext, const std::string& keyword) {
+std::string keywordEncrypt(const std::string& plaintext,
+                           const std::string& keyword) {
     std::string text = normalize(plaintext);
     int keyLen = static_cast<int>(keyword.size());
 

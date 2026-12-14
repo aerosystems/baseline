@@ -261,7 +261,7 @@ sdb      8:16   1  7,5G  0 disk
 student@lab-vm:~/lab-fs$ sudo blkid /dev/sdb1
 /dev/sdb1: UUID="A1B2-C3D4" TYPE="vfat"
 
-student@lab-vm:~/lab-fs$ sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 ~/lab-fs/mnt
+student@lab-vm:~/lab-fs$ sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 mnt
 student@lab-vm:~/lab-fs$ df -hT ~/lab-fs/mnt
 Filesystem     Type  Size  Used Avail Use% Mounted on
 /dev/sdb1      vfat  7,5G  1,2G  6,3G  16% /home/student/lab-fs/mnt

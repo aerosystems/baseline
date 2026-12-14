@@ -400,13 +400,14 @@ kovalenko    IT           800 МБ
 ```bash
 student@lab-vm:~/lab-shell$ crontab -e
 # додати рядок:
-0 3 * * * /home/student/lab-shell/backup.sh >> /home/student/lab-shell/logs/cron.log 2>&1
+0 3 * * * $HOME/lab-shell/backup.sh >> $HOME/lab-shell/logs/cron.log 2>&1
 
 student@lab-vm:~/lab-shell$ crontab -l | tail -1
-0 3 * * * /home/student/lab-shell/backup.sh >> /home/student/lab-shell/logs/cron.log 2>&1
+0 3 * * * $HOME/lab-shell/backup.sh >> $HOME/lab-shell/logs/cron.log 2>&1
 
 student@lab-vm:~/lab-shell$ ( crontab -l; \
->     echo "*/2 * * * * $HOME/lab-shell/backup.sh >> $HOME/lab-shell/logs/cron.log 2>&1" \
+>     echo "*/2 * * * * $HOME/lab-shell/backup.sh" \
+>          ">> $HOME/lab-shell/logs/cron.log 2>&1" \
 > ) | crontab -
 student@lab-vm:~/lab-shell$ sleep 130 && tail -3 logs/cron.log
 [2026-09-18 12:14:01] Джерело: /home/student/lab-shell/src

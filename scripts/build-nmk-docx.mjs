@@ -36,7 +36,7 @@ import { convert, sourceDateEpoch } from './lib/docx.mjs';
 import { parseFrontmatter } from './lib/frontmatter.mjs';
 import {
   LAYOUT, PAGE_BREAK, apostrophes, applyTemplateSection, buildWithPages, codeGlyphs, contentsPage, literatureSection, numberCaptions,
-  paragraph, printedTitle, unbrokenRanges,
+  paragraph, printedTitle, proseScripts, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
 import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
@@ -121,7 +121,7 @@ const sitePaths = text => text.replace(/!\[[^\]]*\]\(\/baseline\/([^)\s]+)\)/g, 
 // code every character the code font lacks becomes one it has (lib/package.mjs)
 const EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]\s?/gu;
 function withoutEmoji(text) {
-  return codeGlyphs(text).split(/(^```[\s\S]*?^```[ \t]*$)/m)
+  return proseScripts(codeGlyphs(text)).split(/(^```[\s\S]*?^```[ \t]*$)/m)
     .map((part, i) => i % 2 ? part : part.replace(EMOJI, ''))
     .join('');
 }
@@ -151,7 +151,9 @@ function lessonBody(lesson, data, body, unit) {
     for (const section of main.slice(next, next + counts[i])) {
       // «1 Основи криптографії» — the plan numbers the parts, not the lesson
       const heading = section.heading.replace(EMOJI, '').trim().replace(/^\d+(\.\d+)*\.?\s+(?=\D)/, '');
-      if (!unprinted(heading)) parts.push(`### ${heading}`);
+      // a sub-heading that only repeats its plan item is not printed twice
+      const same = heading.toLowerCase().replace(/[.:]$/, '') === item.toLowerCase().replace(/[.:]$/, '');
+      if (!unprinted(heading) && !same) parts.push(`### ${heading}`);
       // the lesson's own numbering of its sub-headings («### 2.1 Атбаш»)
       // would clash with the plan's
       parts.push(demote(section.text.trim()).replace(/^(#{4,6} )\d+(\.\d+)*\.?\s+(?=\D)/gm, '$1'));

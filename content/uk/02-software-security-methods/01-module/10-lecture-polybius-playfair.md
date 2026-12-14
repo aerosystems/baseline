@@ -56,7 +56,7 @@ selfCheck:
   ┌───┬───┬───┬───┬───┐
 1 │ A │ B │ C │ D │ E │
   ├───┼───┼───┼───┼───┤
-2 │ F │ G │ H │ I/J│ K │
+2 │ F │ G │ H │ I │ K │
   ├───┼───┼───┼───┼───┤
 3 │ L │ M │ N │ O │ P │
   ├───┼───┼───┼───┼───┤
@@ -64,6 +64,7 @@ selfCheck:
   ├───┼───┼───┼───┼───┤
 5 │ V │ W │ X │ Y │ Z │
   └───┴───┴───┴───┴───┘
+I та J займають одну клітинку
 ```
 
 ### Шифрування координатами
@@ -91,14 +92,15 @@ O → (3,4) → "34"
   ├───┼───┼───┼───┼───┤
 2 │ O │ A │ B │ D │ E │  ← Далі решта абетки за порядком,
   ├───┼───┼───┼───┼───┤     пропускаючи вже використані
-3 │ F │ G │ H │ I/J│ K │     літери C, R, Y, P, T, O
+3 │ F │ G │ H │ I │ K │     літери C, R, Y, P, T, O
   ├───┼───┼───┼───┼───┤
 4 │ L │ M │ N │ Q │ S │
   ├───┼───┼───┼───┼───┤
 5 │ U │ V │ W │ X │ Z │
   └───┴───┴───┴───┴───┘
+I та J займають одну клітинку
 
-Перевірка: у квадраті рівно 25 різних літер, J об'єднано з I.
+Перевірка: у квадраті рівно 25 різних літер.
 
 "HELLO" за цим квадратом → H(33) E(25) L(41) L(41) O(21) → "33 25 41 41 21"
 ```
@@ -118,8 +120,9 @@ public:
         bool used[26] = { false };
 
         for (char c : keyword) {                       // спершу літери ключа
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-            if (up == 'J') up = 'I';                   // J і I займають одну клітинку
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
+            if (up == 'J') up = 'I';  // J і I займають одну клітинку
             if (up >= 'A' && up <= 'Z' && !used[up - 'A']) {
                 used[up - 'A'] = true;
                 alphabet_ += up;
@@ -133,7 +136,8 @@ public:
         }
 
         for (size_t i = 0; i < alphabet_.size(); ++i) {
-            std::string code = std::to_string(i / 5 + 1) + std::to_string(i % 5 + 1);
+            std::string code = std::to_string(i / 5 + 1)
+                             + std::to_string(i % 5 + 1);
             encode_[alphabet_[i]] = code;
             decode_[code] = alphabet_[i];
         }
@@ -142,7 +146,8 @@ public:
     std::string encrypt(const std::string& text) const {
         std::string result;
         for (char c : text) {
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
             if (up == 'J') up = 'I';
             auto it = encode_.find(up);
             if (it != encode_.end()) result += it->second;
@@ -198,12 +203,13 @@ int main() {
   ├───┼───┼───┼───┼───┤
 2 │ O │ A │ B │ D │ E │
   ├───┼───┼───┼───┼───┤
-3 │ F │ G │ H │ I/J│ K │
+3 │ F │ G │ H │ I │ K │
   ├───┼───┼───┼───┼───┤
 4 │ L │ M │ N │ Q │ S │
   ├───┼───┼───┼───┼───┤
 5 │ U │ V │ W │ X │ Z │
   └───┴───┴───┴───┴───┘
+I та J займають одну клітинку
 
 H (рядок 3, стовпець 3) → літера під нею, N
 E (рядок 2, стовпець 5) → K
@@ -255,7 +261,8 @@ public:
         std::string chars;
 
         for (char c : keyword) {
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
             if (up == 'J') up = 'I';
             if (up >= 'A' && up <= 'Z' && !used[up - 'A']) {
                 used[up - 'A'] = true;
@@ -278,7 +285,8 @@ private:
     std::string shift(const std::string& text, int step) const {
         std::string result;
         for (char c : text) {
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
             if (up == 'J') up = 'I';
             if (up < 'A' || up > 'Z') continue;
 
@@ -482,7 +490,8 @@ private:
         std::string chars;
 
         for (char c : keyword) {
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
             if (up == 'J') up = 'I';
             if (up >= 'A' && up <= 'Z' && !used[up - 'A']) {
                 used[up - 'A'] = true;
@@ -502,7 +511,8 @@ private:
         std::string clean;
         for (char c : text) {
             if (std::isalpha(static_cast<unsigned char>(c))) {
-                char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+                char up = static_cast<char>(
+                    std::toupper(static_cast<unsigned char>(c)));
                 clean += (up == 'J') ? 'I' : up;
             }
         }
@@ -510,7 +520,8 @@ private:
         std::string result;
         for (size_t i = 0; i < clean.size(); ++i) {
             result += clean[i];
-            if (result.size() % 2 == 1 && i + 1 < clean.size() && clean[i] == clean[i + 1]) {
+            if (result.size() % 2 == 1 && i + 1 < clean.size()
+                && clean[i] == clean[i + 1]) {
                 result += 'X';
             }
         }
@@ -642,7 +653,8 @@ T у нижньому квадраті:  рядок 4, стовпець 0
   4 │[T]│ U │[V]│ X │ Z │
     └───┴───┴───┴───┴───┘
 
-Прямокутник: A (верх, 0-2) — T (низ, 4-0) — і два інші кути E (верх, 0-0) та V (низ, 4-2)
+Прямокутник: A (верх, 0-2) — T (низ, 4-0);
+два інші кути — E (верх, 0-0) та V (низ, 4-2)
 
 У верхній матриці беремо рядок A (0) і стовпець T (0) → E
 У нижній матриці беремо рядок T (4) і стовпець A (2) → V
@@ -702,7 +714,8 @@ private:
         std::string chars;
 
         for (char c : keyword) {
-            char up = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            char up = static_cast<char>(
+                std::toupper(static_cast<unsigned char>(c)));
             if (up == 'J') up = 'I';
             if (up >= 'A' && up <= 'Z' && !used[up - 'A']) {
                 used[up - 'A'] = true;
@@ -718,7 +731,8 @@ private:
         return matrix;
     }
 
-    static void findPosition(const std::vector<std::string>& matrix, char c, int& row, int& col) {
+    static void findPosition(const std::vector<std::string>& matrix, char c,
+                             int& row, int& col) {
         for (row = 0; row < 5; ++row) {
             for (col = 0; col < 5; ++col) {
                 if (matrix[row][col] == c) return;

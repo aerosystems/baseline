@@ -325,7 +325,8 @@ sudo apt install gnome-tweaks gnome-shell-extension-manager
 plasmashell --version
 kwin_wayland --version
 systemctl --user restart plasma-plasmashell   # перезапустити панелі, якщо «зависли»
-systemsettings                                # налаштування (у Plasma 5 — systemsettings5)
+# налаштування; у Plasma 5 команда — systemsettings5
+systemsettings
 ```
 
 ### Xfce

@@ -37,7 +37,7 @@ sleep 600 < /tmp/big &                         # «служба», що трим
 rm /tmp/big                                    # видаляємо
 df -h /tmp                                     # місце не звільнилося
 ls -l /proc/$!/fd                              # 0 -> /tmp/big (deleted)
-kill $!                                        # процес закрив файл — місце повернулося
+kill $!                                        # файл закрито — місце повернулося
 df -h /tmp
 ```
 
@@ -195,7 +195,7 @@ df -i                     # скільки inode зайнято й вільно
 ├── dev/                   файли пристроїв (devtmpfs)
 ├── etc/                   конфігурація: passwd, fstab, hostname, ssh/, systemd/
 ├── home/                  домашні каталоги користувачів
-├── media/                 автоматичне монтування флешок: /media/<користувач>/<мітка>
+├── media/                 автомонтування флешок: /media/<користувач>/<мітка>
 ├── mnt/                   тимчасове ручне монтування
 ├── opt/                   сторонні програми цілими пакетами: /opt/google/chrome
 ├── proc/                  процеси й ядро (procfs, у пам'яті)
@@ -278,7 +278,7 @@ cat /sys/class/net/*/address   # MAC-адреси мережевих карт п
 ```bash
 df -hT                               # змонтовані ФС з типами
 sudo tune2fs -l /dev/sda2 | head -20 # параметри ext4: розмір блоку, кількість inode
-sudo fsck.ext4 -n /dev/sdb1          # перевірка без змін; лише для НЕзмонтованої ФС!
+sudo fsck.ext4 -n /dev/sdb1          # перевірка без змін; лише НЕзмонтованої ФС!
 # sudo mkfs.ext4 /dev/sdX1           # створити ФС — знищить усі дані на розділі
 ```
 
@@ -411,7 +411,8 @@ findmnt -t ext4,xfs,btrfs                  # лише «дискові»
 sudo mkdir -p /mnt/usb
 sudo mount /dev/sdb1 /mnt/usb              # тип ФС визначиться сам
 sudo mount -o ro /dev/sdb1 /mnt/usb        # лише для читання
-sudo mount -o uid=1000,gid=1000 /dev/sdb1 /mnt/usb   # vfat, exFAT: у них немає власників
+# vfat, exFAT: у них немає власників файлів
+sudo mount -o uid=1000,gid=1000 /dev/sdb1 /mnt/usb
 sudo umount /mnt/usb                       # «target is busy» — хтось у каталозі
 sudo fuser -vm /mnt/usb                    # хто саме
 ```
@@ -423,14 +424,14 @@ sudo fuser -vm /mnt/usb                    # хто саме
 `/etc/fstab` описує, що монтувати під час завантаження. Кожен рядок — шість полів:
 
 ```bash
-# <що>                                     <куди>     <тип> <опції>          <dump> <pass>
-UUID=0f3a8c1e-5b7d-4e2a-9c61-2d8e4f7a1b90  /          ext4  errors=remount-ro  0     1
-UUID=A1B2-C3D4                             /boot/efi  vfat  umask=0077         0     1
-UUID=5e1d9a44-0c2b-4f7e-8a3d-6b9f0e2c7d15  /data      ext4  defaults,nofail    0     2
-/swap.img                                  none       swap  sw                 0     0
+# <що>           <куди>     <тип> <опції>            <dump> <pass>
+UUID=0f3a…1b90   /          ext4  errors=remount-ro  0      1
+UUID=A1B2-C3D4   /boot/efi  vfat  umask=0077         0      1
+UUID=5e1d…7d15   /data      ext4  defaults,nofail    0      2
+/swap.img        none       swap  sw                 0      0
 ```
 
-- Диск указують через **UUID**, а не `/dev/sdb1`: імена пристроїв призначаються в порядку виявлення й можуть помінятися, щойно під'єднаєте ще один диск. UUID покаже `lsblk -f` або `blkid`.
+- Диск указують через **UUID** (у прикладі довгі UUID скорочено «…», у файлі їх пишуть повністю), а не `/dev/sdb1`: імена пристроїв призначаються в порядку виявлення й можуть помінятися, щойно під'єднаєте ще один диск. UUID покаже `lsblk -f` або `blkid`.
 - `nofail` — не зупиняти завантаження, якщо диска немає. Без цієї опції помилка в рядку другорядного диска кидає систему в аварійний режим (emergency mode).
 - `pass` — порядок перевірки `fsck`: 1 для кореня, 2 для решти, 0 — не перевіряти.
 

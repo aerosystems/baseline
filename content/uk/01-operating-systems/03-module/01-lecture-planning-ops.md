@@ -339,7 +339,8 @@ sudo sysctl kernel.sched_schedstats=1
 grep -E "se.sum_exec_runtime|wait_sum" /proc/self/sched
 
 # Стан черг готових по ядрах (з Linux 5.13 — у debugfs, раніше /proc/sched_debug)
-sudo grep -E "^cpu#|\.nr_running|\.nr_switches" /sys/kernel/debug/sched/debug | head -12
+sudo grep -E "^cpu#|\.nr_running|\.nr_switches" /sys/kernel/debug/sched/debug \
+    | head -12
 ```
 
 Порівняння `sum_exec_runtime` і `wait_sum` — найпряміший спосіб переконатися,

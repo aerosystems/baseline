@@ -268,7 +268,8 @@ mount | grep "ro," | head -5
 mokutil --sb-state 2>/dev/null || echo "mokutil недоступний"
 
 # Чи зашифровано розділи
-lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINT | grep -i crypt || echo "шифрованих розділів не знайдено"
+lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINT | grep -i crypt \
+    || echo "шифрованих розділів не знайдено"
 ```
 
 ## Завдання для самостійної роботи

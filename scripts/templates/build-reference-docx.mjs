@@ -217,6 +217,12 @@ const buildStyles = () => ({
 <w:tblCellMar><w:top w:w="${CODE_PAD}" w:type="dxa"/><w:left w:w="${CODE_PAD}" w:type="dxa"/><w:bottom w:w="${CODE_PAD}" w:type="dxa"/><w:right w:w="${CODE_PAD}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`,
 
   // Inline `code` keeps the body font, as in the reference documents.
+  // ⊕ ⊙ ⊞ ✓ and the like in running text: Times New Roman has none of them,
+  // Cambria Math (every Word since 2007) has them all
+  MathSymbol: `
+<w:style w:type="character" w:customStyle="1" w:styleId="MathSymbol"><w:name w:val="Math Symbol"/><w:basedOn w:val="DefaultParagraphFont"/>
+<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/></w:rPr></w:style>`,
+
   VerbatimChar: `
 <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar"><w:name w:val="Verbatim Char"/><w:basedOn w:val="DefaultParagraphFont"/>
 <w:rPr>${fonts(BODY_FONT)}</w:rPr></w:style>`,
