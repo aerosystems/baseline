@@ -218,7 +218,9 @@ export const unbrokenRanges = text => text
   .replace(/(\d)-(\d)/g, '$1\u2011$2')
   // «220–230 В»: a dash range does not break either (word joiners around it)
   .replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')
-  .replace(/(Л[ДЕ]?\d+), с\./g, '$1,\u00A0с.');
+  .replace(/(Л[ДЕ]?\d+), с\.( ?)/g, (match, source, space) => `${source},\u00A0с.${space && '\u00A0'}`)
+  // «с. 117-118, с. 124» in the ПМЗІ notation: the page number stays with «с.»
+  .replace(/с\. (?=\d)/g, 'с.\u00A0');
 
 // --- page layout -----------------------------------------------------------
 

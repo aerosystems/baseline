@@ -414,14 +414,19 @@ function noBreakHyphens(document) {
       paragraph.replace(/<w:t( [^>]*)?>([^<]*)<\/w:t>/g, (match, attributes = '', text) =>
         `<w:t${attributes}>${text.replace(/\b(LAB|lab)-(?=[A-Za-z])/g, '$1\u2011')}</w:t>`)
         // a command or a name in running text («--remove-home», «Stop-Process»,
-        // «Wi-Fi», «X-сервер») is not split at its hyphen
+        // «Wi-Fi», «X-сервер», «Ель-Гамаля») is not split at its hyphen
         .replace(/(<w:rStyle w:val="VerbatimChar"\s*\/>(?:(?!<\/w:r>)[\s\S])*?<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g,
           (match, head, text) => head + text.replace(/-/g, '\u2011'))
+        // «990-му», «2-й»: a number and its ending are one word
+        .replace(/(<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g, (match, head, text) => head +
+          text.replace(/(\d)-(\p{Ll}{1,3})(?![\p{L}\p{N}])/gu, '$1\u2011$2'))
         // (a URL keeps its hyphens: it may only break somewhere)
         .replace(/(<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g, (match, head, text) => head +
           text.split(/(\S*:\/\/\S*)/).map((part, i) => i % 2 ? part :
             part.replace(/(?<![\p{L}\p{N}-])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, word =>
-              /[A-Za-z]/.test(word) ? word.replace(/-/g, '\u2011') : word)).join('')));
+              // a name of two people («Ель-Гамаля», «Діффі-Геллмана») is one word too
+            /[A-Za-z]/.test(word) || /^\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)+$/u.test(word)
+              ? word.replace(/-/g, '\u2011') : word)).join('')));
   return document.replace(/<w:t( [^>]*)?>([^<]*\u2011[^<]*)<\/w:t>/g, (match, attributes, text) =>
     text.split('\u2011').map(part => `<w:t xml:space="preserve">${part}</w:t>`).join('<w:noBreakHyphen/>'));
 }

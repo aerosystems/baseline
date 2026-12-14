@@ -85,13 +85,14 @@ function Table(tbl)
   end
 
   -- The floor of a column is real width: its longest word at the size of
-  -- table text (about 140 twips a character at 12 pt, bold header included)
-  -- plus the cell padding, as a share of the text width of the page
-  local TEXT_WIDTH, PER_CHAR, PADDING = 9354, 140, 260
+  -- table text (about 145 twips a character at 12 pt, a bold Cyrillic header
+  -- included) plus the cell padding, as a share of the text width of the page
+  local TEXT_WIDTH, PER_CHAR, PADDING = 9354, 145, 260
+  -- A word up to this long is never broken; a longer token (a path, a URL,
+  -- a hash) may wrap inside its cell
+  local SHORT_WORD = 20
   local floor, sum_floor, sum_weight = {}, 0, 0
   for column = 1, count do
-    -- One long unbroken token (a path, a URL) wraps inside its cell rather
-    -- than take most of the page from the other columns
     floor[column] = math.min((minimum[column] * PER_CHAR + PADDING) / TEXT_WIDTH,
       count == 2 and 0.6 or 0.4)
     sum_floor = sum_floor + floor[column]
@@ -99,11 +100,28 @@ function Table(tbl)
   end
   local share = {}
   if sum_floor >= 1 then
-    -- Too many long words to fit anyway: half by the floors, half by the
-    -- weights, so that a column of long text is not squeezed to its word
+    -- Too many long words to fit anyway: the columns of short words get their
+    -- floor, the columns of long tokens share the rest by weight
+    local fixed, long_weight = 0, 0
     for column = 1, count do
-      share[column] = (floor[column] / sum_floor + weight[column] / sum_weight) / 2
+      if minimum[column] <= SHORT_WORD + 1 then fixed = fixed + floor[column]
+      else long_weight = long_weight + weight[column] end
     end
+    -- (a column of long tokens still gets room for a dozen characters a
+    -- line), and if that is more than the page, all shrink alike
+    local LONG_MIN = (12 * PER_CHAR + PADDING) / TEXT_WIDTH
+    local total = 0
+    for column = 1, count do
+      if long_weight == 0 then
+        share[column] = floor[column]
+      elseif minimum[column] <= SHORT_WORD + 1 then
+        share[column] = floor[column]
+      else
+        share[column] = math.max(math.max(1 - fixed, 0) * weight[column] / long_weight, LONG_MIN)
+      end
+      total = total + share[column]
+    end
+    for column = 1, count do share[column] = share[column] / total end
   else
     -- Every column its floor; what is left goes by weight, and a column whose
     -- weighted share is under its floor keeps the floor

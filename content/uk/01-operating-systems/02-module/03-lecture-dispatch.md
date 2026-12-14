@@ -391,7 +391,7 @@ perf stat -e context-switches,cpu-migrations,cache-misses sleep 1
 │   ┌─────────────────────────────────────────────────────────────────┐ │
 │   │  RAX  │  RBX  │  RCX  │  RDX  │  RSI  │  RDI  │  RBP  │  RSP    │ │
 │   │  R8   │  R9   │  R10  │  R11  │  R12  │  R13  │  R14  │  R15    │ │
-│   │  RIP  │ RFLAGS │  CS   │  SS   │                                │ │
+│   │  RIP  │ RFLAGS│  CS   │  SS   │                                 │ │
 │   └─────────────────────────────────────────────────────────────────┘ │
 │   Розмір: 16 × 8 байт = 128 байт + 16 байт (RIP, RFLAGS) = ~144 байт  │
 │                                                                       │

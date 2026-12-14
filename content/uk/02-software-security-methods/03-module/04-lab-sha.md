@@ -181,9 +181,11 @@ W[t] = σ1(W[t−2]) + W[t−7] + σ0(W[t−15]) + W[t−16],   t = 16…63
 
 | Вхідне повідомлення | SHA-256 (hex) |
 |---------------------|---------------|
-| «» (порожній рядок) | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 |
-| «abc» | ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad |
-| «abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq» (448 біт) | 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1 |
+| «» (порожній рядок) | e3b0c442 98fc1c14 9afbf4c8 996fb924 27ae41e4 649b934c a495991b 7852b855 |
+| «abc» | ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad |
+| «abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq» (448 біт) | 248d6a61 d20638b8 e5c02693 0c3e6039 a33ce459 64ff2167 f6ecedd4 19db06c1 |
+
+Хеш у таблиці записано групами по 8 шістнадцяткових цифр, як у стандарті FIPS 180-4; програма виводить його одним рядком без пробілів.
 
 ## Приклад виконання
 

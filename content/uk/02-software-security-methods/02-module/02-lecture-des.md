@@ -463,7 +463,14 @@ Matsui (1993) — апроксимація S-блоків лінійними ф�
 
 1. Обчисліть вручну вихід S-блоку S₁ для входів `000000`, `111111` і `100101`, користуючись таблицею S₁ з цієї теми; запишіть для кожного входу номер рядка, номер стовпця і 4-бітний результат.
 2. Виконайте команду `openssl list -cipher-algorithms` (у Windows — у Git Bash або WSL) і випишіть, які варіанти DES і 3DES підтримує ваша версія OpenSSL. Перевірте, чи працює команда `openssl enc -des-ecb` без параметрів `-provider legacy -provider default`, і поясніть результат.
-3. Зашифруйте блок `ABCDEFGH` двома командами: `printf ABCDEFGH | openssl enc -des-ede3-ecb -nopad -K 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF | xxd -p` і `printf ABCDEFGH | openssl enc -des-ecb -provider legacy -provider default -nopad -K 0123456789ABCDEF | xxd -p`. Порівняйте результати й поясніть їх, спираючись на схему EDE.
+3. Зашифруйте блок `ABCDEFGH` двома командами і порівняйте результати, пояснивши їх за схемою EDE:
+
+   ```bash
+   printf ABCDEFGH | openssl enc -des-ede3-ecb -nopad \
+     -K 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF | xxd -p
+   printf ABCDEFGH | openssl enc -des-ecb -provider legacy -provider default \
+     -nopad -K 0123456789ABCDEF | xxd -p
+   ```
 4. Складіть таблицю часу повного перебору ключів довжиною 56, 80, 112 і 128 біт за швидкості 10¹² ключів за секунду (результат — у роках) і поясніть, чому DES відкликано, а 3DES ще деякий час дозволяли використовувати.
 5. Намалюйте блок-схему генерації 16 підключів DES (PC-1, циклічні зсуви, PC-2) і позначте розмірність даних на кожному кроці.
 

@@ -137,13 +137,6 @@ const forPrint = text => text.replace(/\*\*Запитання до аудито�
 /** One heading level lower: the lesson's ### become ####, its #### become ##### */
 const demote = text => text.replace(/^(#{3,5}) /gm, '#$1 ');
 
-/** Every word of the heading is in the item, compared by its first five letters */
-function shorterForm(heading, item) {
-  const stems = text => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(word => word.slice(0, 5));
-  const words = new Set(stems(item));
-  return stems(heading).every(word => words.has(word));
-}
-
 /** The printed text of a lesson: plan items as numbered headings over its main sections */
 function lessonBody(lesson, data, body, unit) {
   const main = mainSections(body);
@@ -159,19 +152,23 @@ function lessonBody(lesson, data, body, unit) {
   data.plan.forEach((item, i) => {
     parts.push(`## ${i + 1}. ${item}`);
     if (i === 0 && intro) parts.push(intro);
-    for (const section of main.slice(next, next + counts[i])) {
+    const own = main.slice(next, next + counts[i]);
+    // the only section of the item that prints a heading
+    const lone = own.filter(section => !unprinted(section.heading.replace(EMOJI, '').trim())).length === 1;
+    for (const section of own) {
       // «1 Основи криптографії» — the plan numbers the parts, not the lesson
       const heading = section.heading.replace(EMOJI, '').trim().replace(/^\d+(\.\d+)*\.?\s+(?=\D)/, '');
-      // a sub-heading that only repeats its plan item is not printed twice
-      // — word for word, or, when it is the only one under the item, a
-      // shorter form of it («Гаряче підключення» under «Гаряче підключення
-      // пристроїв»)
-      const same = heading.toLowerCase().replace(/[.:]$/, '') === item.toLowerCase().replace(/[.:]$/, '')
-        || (counts[i] === 1 && shorterForm(heading, item));
+      // a sub-heading that only repeats its plan item is not printed twice,
+      // nor the only sub-heading of an item: a part divided into one part
+      // just restates, mostly in other words («Чому Linux?» under «Переваги
+      // ОС Linux»), the plan item right above it
+      const same = lone || heading.toLowerCase().replace(/[.:]$/, '') === item.toLowerCase().replace(/[.:]$/, '');
       if (!unprinted(heading) && !same) parts.push(`### ${heading}`);
       // the lesson's own numbering of its sub-headings («### 2.1 Атбаш»)
       // would clash with the plan's
-      parts.push(demote(section.text.trim()).replace(/^(#{4,6} )\d+(\.\d+)*\.?\s+(?=\D)/gm, '$1'));
+      // (under a sub-heading not printed, its own sub-headings keep their level)
+      const text = lone ? section.text.trim() : demote(section.text.trim());
+      parts.push(text.replace(/^(#{3,6} )\d+(\.\d+)*\.?\s+(?=\D)/gm, '$1'));
     }
     next += counts[i];
   });
