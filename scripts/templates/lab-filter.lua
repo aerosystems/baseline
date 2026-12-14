@@ -172,7 +172,7 @@ function Para(para)
   local text = pandoc.utils.stringify(para)
   local style
 
-  if text:match('^Таблиця%s+%d+[%.%d]*%s*[—–-]') then
+  if text:match('^Таблиця%s+%d+[%.%d]*%s*[—–-]') or text:match('^Продовження таблиці') then
     style = 'TableCaption'
   elseif text:match('^Рисунок%s+%d+[%.%d]*%s*[—–-]') then
     style = 'ImageCaption'

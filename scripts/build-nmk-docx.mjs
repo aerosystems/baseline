@@ -360,7 +360,7 @@ function build(courseDir, programId, kindName) {
 
   try {
     // Title, reverse and contents come first; the contents may take two pages
-    buildWithPages(write, entries, 3, outputPath);
+    buildWithPages(write, entries, 3, outputPath, sourceDateEpoch(join(CONTENT_DIR, courseDir)));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

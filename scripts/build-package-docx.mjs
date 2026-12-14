@@ -233,7 +233,7 @@ function build(courseDir, programId) {
 
   try {
     // Title, reverse and contents come first; parts start after them
-    buildWithPages(write, entries, 3, outputPath);
+    buildWithPages(write, entries, 3, outputPath, sourceDateEpoch(join(CONTENT_DIR, courseDir)));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

@@ -299,7 +299,7 @@ export function findSoffice() {
  * Pages of a built document, as text. Page 1 is the title page, so the index
  * plus one is the number printed on the page.
  */
-export function pagesOf(docxPath, soffice) {
+export function pagesOf(docxPath, soffice, textOptions = ['-layout']) {
   const work = mkdtempSync(join(tmpdir(), 'package-pages-'));
   try {
     const convert = spawnSync(soffice, [
@@ -309,7 +309,7 @@ export function pagesOf(docxPath, soffice) {
     const pdf = readdirSync(work).find(name => name.endsWith('.pdf'));
     if (convert.status !== 0 || !pdf) throw new Error(`LibreOffice could not set the document: ${convert.stderr}`);
 
-    const text = spawnSync('pdftotext', ['-layout', join(work, pdf), '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    const text = spawnSync('pdftotext', [...textOptions, join(work, pdf), '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
     if (text.status !== 0) throw new Error(`pdftotext failed: ${text.stderr}`);
     return text.stdout.split('\f');
   } finally {
@@ -329,19 +329,130 @@ export function startPages(pages, entries, firstBodyPage) {
   });
 }
 
+// --- tables over a page break -------------------------------------------
+
+const DATA_TABLE = /<w:tbl>(?:(?!<\/w:tbl>)[\s\S])*?<w:tblStyle w:val="Table"\s*\/>[\s\S]*?<\/w:tbl>/g;
+const ROW = /<w:tr>[\s\S]*?<\/w:tr>/g;
+const marker = (table, row) => `QQT${table}R${row}QQ`;
+
+/**
+ * A data table that runs over a page break is cut there: the rest goes on
+ * under «Продовження таблиці N.M» with the header row again (ДСТУ 3008).
+ * Where the breaks are is found by setting the document: `splits` maps a
+ * table (counted from 0) to the rows its parts start at. With `mark` every
+ * row carries a tiny white marker the set pages give back.
+ */
+function continueTables(document, splits, mark) {
+  let index = -1;
+  return document.replace(DATA_TABLE, table => {
+    index++;
+    const head = table.slice(0, table.search(/<w:tr>/));
+    const rows = table.match(ROW) ?? [];
+    const header = rows.filter(row => /<w:tblHeader\b/.test(row));
+    const marked = rows.map((row, r) => !mark || /<w:tblHeader\b/.test(row) ? row :
+      row.replace(/(<w:p>(?:<w:pPr>[\s\S]*?<\/w:pPr>)?)/, `$1<w:r><w:rPr><w:color w:val="FFFFFF"/><w:sz w:val="2"/></w:rPr><w:t>${marker(index, r)}</w:t></w:r>`));
+    const cuts = new Set(splits[index] ?? []);
+    if (!cuts.size) return head + marked.join('') + '</w:tbl>';
+
+    // the number of the table, from its caption just above it
+    const before = document.slice(0, document.indexOf(table));
+    const above = before.slice(before.lastIndexOf('<w:p>')).replace(/<[^>]+>/g, '');
+    const caption = above.match(/^(?:Таблиця|Продовження таблиці) (\d+(?:\.\d+)*)/)?.[1];
+    const label = `<w:p><w:pPr><w:pStyle w:val="TableCaption"/><w:keepNext/></w:pPr><w:r><w:t xml:space="preserve">Продовження таблиці${caption ? ' ' + caption : ''}</w:t></w:r></w:p>`;
+
+    let out = head;
+    marked.forEach((row, r) => {
+      if (cuts.has(r)) out += '</w:tbl>' + label + head + header.join('');
+      out += row;
+    });
+    return out + '</w:tbl>';
+  });
+}
+
+/** Opens the built document, changes its body, packs it again */
+function editDocument(docxPath, epoch, change) {
+  const work = mkdtempSync(join(tmpdir(), 'package-tables-'));
+  try {
+    run('unzip', ['-o', '-q', docxPath, '-d', work]);
+    const path = join(work, 'word', 'document.xml');
+    writeFileSync(path, change(readFileSync(path, 'utf8')));
+    validatePackage(work);
+    freezeTimestamps(work, epoch);
+    const packed = `${work}.docx`;
+    packDocx(work, packed);
+    copyFileSync(packed, docxPath);
+    rmSync(packed, { force: true });
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** The page (from 0) each marked row is set on, by table */
+function rowPages(docxPath, soffice) {
+  const work = mkdtempSync(join(tmpdir(), 'package-rows-'));
+  try {
+    const marked = join(work, 'marked.docx');
+    copyFileSync(docxPath, marked);
+    const pages = pagesOf(marked, soffice, ['-raw']);
+    const found = {};
+    pages.forEach((page, p) => {
+      for (const [, table, row] of page.replace(/\s+/g, '').matchAll(/QQT(\d+)R(\d+)QQ/g)) {
+        (found[table] ??= {})[row] ??= p;
+      }
+    });
+    return found;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Builds a document until no data table runs over a page break without
+ * «Продовження таблиці»; a cut moves what follows, so it is set again until
+ * nothing new breaks (a few rounds at most)
+ */
+function writeWithContinuations(write, entries, outputPath, soffice, epoch, splits) {
+  const apply = mark => editDocument(outputPath, epoch, document => continueTables(document, splits, mark));
+  for (let round = 0; round < 6; round++) {
+    write(entries);
+    apply(true);
+    const pages = rowPages(outputPath, soffice);
+    let added = 0;
+    for (const [table, rows] of Object.entries(pages)) {
+      const numbers = Object.keys(rows).map(Number).sort((a, b) => a - b);
+      numbers.forEach((row, i) => {
+        if (i === 0 || rows[row] <= rows[numbers[i - 1]]) return;
+        const cuts = (splits[table] ??= []);
+        if (!cuts.includes(row)) { cuts.push(row); added++; }
+      });
+    }
+    write(entries);
+    apply(false);
+    if (!added) return;
+  }
+  console.warn('[warn] table continuations did not settle after 6 rounds');
+}
+
 /**
  * Builds a document twice: once to find where every part starts, once with
- * those pages in the contents. Then checks the pages did not move.
+ * those pages in the contents. Then checks the pages did not move. With an
+ * epoch, a data table over a page break goes on under «Продовження таблиці».
  */
-export function buildWithPages(write, entries, firstBodyPage, outputPath) {
+export function buildWithPages(write, entries, firstBodyPage, outputPath, epoch) {
   write(entries);
   const soffice = findSoffice();
   if (!soffice) {
     console.warn('[warn] LibreOffice not found: the contents are left without page numbers');
     return;
   }
+  const splits = {};
+  if (epoch !== undefined) writeWithContinuations(write, entries, outputPath, soffice, epoch, splits);
+  const rewrite = list => {
+    write(list);
+    if (epoch !== undefined) editDocument(outputPath, epoch, document => continueTables(document, splits, false));
+  };
   const numbered = startPages(pagesOf(outputPath, soffice), entries, firstBodyPage);
-  write(numbered);
+  rewrite(numbered);
   // The numbers take the same room as the blanks did, so the pages stay put;
   // check it rather than trust it
   const check = startPages(pagesOf(outputPath, soffice), entries, firstBodyPage);
