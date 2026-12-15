@@ -19,14 +19,14 @@ preview: "Користувачі, групи, chmod, chown, umask, спеціа�
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Робота змінює склад облікових записів системи. Створювати та видаляти можна лише навчальних користувачів з іменами, узгодженими з викладачем. Категорично заборонено: змінювати права на системні каталоги `/etc`, `/usr`, `/var`, видаляти наявних користувачів, а також виконувати `chmod -R 777 /`. Усі файлові експерименти виконуються всередині `~/lab8` та `/srv/team`.**
+**УВАГА. Робота змінює склад облікових записів системи. Створювати та видаляти можна лише навчальних користувачів з іменами, узгодженими з викладачем. Категорично заборонено: змінювати права на системні каталоги `/etc`, `/usr`, `/var`, видаляти наявних користувачів, а також виконувати `chmod -R 777 /`. Усі файлові експерименти виконуються всередині `~/lab-users` та `/srv/team`.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекції 1.11 і 1.15: огляд ОС Linux (користувачі й права), файлова система Linux |
-| **Навички** | Лабораторна робота №7: навігація, `ls -l`, `stat`, пошук файлів |
+| **Навички** | Лабораторна робота з файлової системи Linux: навігація, `ls -l`, `stat`, пошук файлів |
 | **Середовище** | Ubuntu 22.04+, право sudo, два навчальні облікові записи |
 
 ## Теоретичні відомості
@@ -225,22 +225,22 @@ dev2 1002
 ### Крок 3. Права: символьний і числовий спосіб
 
 ```bash
-student@lab-vm:~$ mkdir -p ~/lab8 && cd ~/lab8
-student@lab-vm:~/lab8$ echo "echo Привіт" > script.sh
-student@lab-vm:~/lab8$ ls -l script.sh
+student@lab-vm:~$ mkdir -p ~/lab-users && cd ~/lab-users
+student@lab-vm:~/lab-users$ echo "echo Привіт" > script.sh
+student@lab-vm:~/lab-users$ ls -l script.sh
 -rw-rw-r-- 1 student student 18 вер 18 11:15 script.sh
 
-student@lab-vm:~/lab8$ ./script.sh
+student@lab-vm:~/lab-users$ ./script.sh
 bash: ./script.sh: Permission denied
 
-student@lab-vm:~/lab8$ chmod u+x script.sh
-student@lab-vm:~/lab8$ ls -l script.sh
+student@lab-vm:~/lab-users$ chmod u+x script.sh
+student@lab-vm:~/lab-users$ ls -l script.sh
 -rwxrw-r-- 1 student student 18 вер 18 11:15 script.sh
 
-student@lab-vm:~/lab8$ ./script.sh
+student@lab-vm:~/lab-users$ ./script.sh
 Привіт
 
-student@lab-vm:~/lab8$ chmod 640 script.sh && ls -l script.sh
+student@lab-vm:~/lab-users$ chmod 640 script.sh && ls -l script.sh
 -rw-r----- 1 student student 18 вер 18 11:15 script.sh
 ```
 
@@ -249,17 +249,17 @@ student@lab-vm:~/lab8$ chmod 640 script.sh && ls -l script.sh
 ### Крок 4. Права каталогу
 
 ```bash
-student@lab-vm:~/lab8$ mkdir secret && echo "дані" > secret/data.txt
-student@lab-vm:~/lab8$ chmod 644 secret
-student@lab-vm:~/lab8$ ls secret
+student@lab-vm:~/lab-users$ mkdir secret && echo "дані" > secret/data.txt
+student@lab-vm:~/lab-users$ chmod 644 secret
+student@lab-vm:~/lab-users$ ls secret
 ls: cannot access 'secret/data.txt': Permission denied
 data.txt
 
-student@lab-vm:~/lab8$ cat secret/data.txt
+student@lab-vm:~/lab-users$ cat secret/data.txt
 cat: secret/data.txt: Permission denied
 
-student@lab-vm:~/lab8$ chmod 755 secret
-student@lab-vm:~/lab8$ cat secret/data.txt
+student@lab-vm:~/lab-users$ chmod 755 secret
+student@lab-vm:~/lab-users$ cat secret/data.txt
 дані
 ```
 
@@ -268,20 +268,20 @@ student@lab-vm:~/lab8$ cat secret/data.txt
 ### Крок 5. Маска umask
 
 ```bash
-student@lab-vm:~/lab8$ umask
+student@lab-vm:~/lab-users$ umask
 0002
-student@lab-vm:~/lab8$ touch default.txt && mkdir default.d
-student@lab-vm:~/lab8$ ls -ld default.txt default.d
+student@lab-vm:~/lab-users$ touch default.txt && mkdir default.d
+student@lab-vm:~/lab-users$ ls -ld default.txt default.d
 -rw-rw-r-- 1 student student    0 вер 18 11:22 default.txt
 drwxrwxr-x 2 student student 4096 вер 18 11:22 default.d
 
-student@lab-vm:~/lab8$ umask 077
-student@lab-vm:~/lab8$ touch private.txt && mkdir private.d
-student@lab-vm:~/lab8$ ls -ld private.txt private.d
+student@lab-vm:~/lab-users$ umask 077
+student@lab-vm:~/lab-users$ touch private.txt && mkdir private.d
+student@lab-vm:~/lab-users$ ls -ld private.txt private.d
 -rw------- 1 student student    0 вер 18 11:23 private.txt
 drwx------ 2 student student 4096 вер 18 11:23 private.d
 
-student@lab-vm:~/lab8$ umask 002
+student@lab-vm:~/lab-users$ umask 002
 ```
 
 Маска не змінює вже створені файли — вона діє лише на ті, що створюються після її встановлення, і лише в поточній оболонці та її дочірніх процесах.
@@ -289,18 +289,18 @@ student@lab-vm:~/lab8$ umask 002
 ### Крок 6. Спільний каталог команди
 
 ```bash
-student@lab-vm:~/lab8$ sudo mkdir -p /srv/team
-student@lab-vm:~/lab8$ sudo chown root:developers /srv/team
-student@lab-vm:~/lab8$ sudo chmod 2770 /srv/team
-student@lab-vm:~/lab8$ sudo chmod +t /srv/team
-student@lab-vm:~/lab8$ ls -ld /srv/team
+student@lab-vm:~/lab-users$ sudo mkdir -p /srv/team
+student@lab-vm:~/lab-users$ sudo chown root:developers /srv/team
+student@lab-vm:~/lab-users$ sudo chmod 2770 /srv/team
+student@lab-vm:~/lab-users$ sudo chmod +t /srv/team
+student@lab-vm:~/lab-users$ ls -ld /srv/team
 drwxrws--T 2 root developers 4096 вер 18 11:30 /srv/team
 
-student@lab-vm:~/lab8$ sudo -u dev1 touch /srv/team/from-dev1.txt
-student@lab-vm:~/lab8$ ls -l /srv/team
+student@lab-vm:~/lab-users$ sudo -u dev1 touch /srv/team/from-dev1.txt
+student@lab-vm:~/lab-users$ ls -l /srv/team
 -rw-r--r-- 1 dev1 developers 0 вер 18 11:31 from-dev1.txt
 
-student@lab-vm:~/lab8$ sudo -u dev2 rm /srv/team/from-dev1.txt
+student@lab-vm:~/lab-users$ sudo -u dev2 rm /srv/team/from-dev1.txt
 rm: cannot remove '/srv/team/from-dev1.txt': Operation not permitted
 ```
 
@@ -309,37 +309,37 @@ rm: cannot remove '/srv/team/from-dev1.txt': Operation not permitted
 ### Крок 7. Точковий доступ через ACL
 
 ```bash
-student@lab-vm:~/lab8$ echo "звіт" > report.txt && chmod 640 report.txt
-student@lab-vm:~/lab8$ sudo -u dev2 cat ~student/lab8/report.txt
-cat: /home/student/lab8/report.txt: Permission denied
+student@lab-vm:~/lab-users$ echo "звіт" > report.txt && chmod 640 report.txt
+student@lab-vm:~/lab-users$ sudo -u dev2 cat ~student/lab-users/report.txt
+cat: /home/student/lab-users/report.txt: Permission denied
 
-student@lab-vm:~/lab8$ setfacl -m u:dev2:r report.txt
-student@lab-vm:~/lab8$ ls -l report.txt
+student@lab-vm:~/lab-users$ setfacl -m u:dev2:r report.txt
+student@lab-vm:~/lab-users$ ls -l report.txt
 -rw-r-----+ 1 student student 9 вер 18 11:40 report.txt
 
-student@lab-vm:~/lab8$ getfacl -c report.txt
+student@lab-vm:~/lab-users$ getfacl -c report.txt
 user::rw-
 user:dev2:r--
 group::r--
 mask::r--
 other::---
 
-student@lab-vm:~/lab8$ ls -ld ~
+student@lab-vm:~/lab-users$ ls -ld ~
 drwxr-x--- 22 student student 4096 вер 18 11:38 /home/student
-student@lab-vm:~/lab8$ sudo -u dev2 cat ~student/lab8/report.txt
-cat: /home/student/lab8/report.txt: Permission denied
+student@lab-vm:~/lab-users$ sudo -u dev2 cat ~student/lab-users/report.txt
+cat: /home/student/lab-users/report.txt: Permission denied
 
-student@lab-vm:~/lab8$ chmod o+x ~
-student@lab-vm:~/lab8$ sudo -u dev2 cat ~student/lab8/report.txt
+student@lab-vm:~/lab-users$ chmod o+x ~
+student@lab-vm:~/lab-users$ sudo -u dev2 cat ~student/lab-users/report.txt
 звіт
-student@lab-vm:~/lab8$ chmod o-x ~
+student@lab-vm:~/lab-users$ chmod o-x ~
 ```
 
 Знак `+` у виводі `ls -l` — ознака ACL, а рядок `mask::r--` — верхня межа прав для записів ACL. Зверніть увагу: ACL на файлі не допоміг, доки `dev2` не міг пройти через домашній каталог `student` — з Ubuntu 21.04 домашні каталоги створюються з правами `750`. Право `x` на **кожен** каталог шляху обов'язкове незалежно від ACL. Наприкінці право відкликано, щоб не лишати домашній каталог відкритим.
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта та імена навчальних облікових записів.
+1. Отримати у викладача номер індивідуального варіанта та імена навчальних облікових записів.
 
 2. Дослідити структуру `/etc/passwd`: пояснити призначення кожного поля на прикладі власного запису. Вивести окремо системні облікові записи (UID < 1000) і записи людей.
 
@@ -347,7 +347,7 @@ student@lab-vm:~/lab8$ chmod o-x ~
 
 4. Вивести відомості про терміни дії пароля одного з користувачів (`chage -l`) і заблокувати другий обліковий запис. Показати, як блокування відображається в `/etc/shadow`.
 
-5. Створити каталог `~/lab8` з файлами та скриптом. Встановити права символьним способом, потім ті самі права — числовим. Показати, що результат однаковий.
+5. Створити каталог `~/lab-users` з файлами та скриптом. Встановити права символьним способом, потім ті самі права — числовим. Показати, що результат однаковий.
 
 6. Продемонструвати різницю прав для каталогу: зняти біт `x`, спробувати прочитати файл усередині, пояснити результат.
 

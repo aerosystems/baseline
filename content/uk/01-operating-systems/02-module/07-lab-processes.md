@@ -9,15 +9,17 @@ duration: "4 академічні години"
 equipment:
   - "ПК під керуванням ОС Linux (Ubuntu 22.04+) або віртуальна машина"
   - "Термінал і стандартні утиліти ps, top, kill, nice"
-  - "ПК під керуванням ОС Windows 10/11 з диспетчером задач і PowerShell"
+  - "ПК під керуванням ОС Windows 10/11 з диспетчером завдань і PowerShell"
 preview: "Перегляд і дерево процесів, сигнали, керування завданнями, пріоритети, зомбі й сироти в Linux і Windows."
 ---
 
 **Мета:** навчитися переглядати інформацію про процеси в Linux і Windows, керувати ними — запускати, призупиняти й завершувати, змінювати пріоритети, розуміти ієрархію та стани процесів і користуватися засобами моніторингу в реальному часі.
 
-**Обладнання:** ПК під керуванням ОС Linux (Ubuntu 22.04+) або віртуальна машина; термінал і стандартні утиліти ps, top, kill, nice; ПК під керуванням ОС Windows 10/11 з диспетчером задач і PowerShell.
+**Обладнання:** ПК під керуванням ОС Linux (Ubuntu 22.04+) або віртуальна машина; термінал і стандартні утиліти ps, top, kill, nice; ПК під керуванням ОС Windows 10/11 з диспетчером завдань і PowerShell.
 
 **Тривалість:** 4 академічні години.
+
+**УВАГА. Робота містить команди завершення процесів і зміни їхнього пріоритету. Завершення системного процесу або процесу іншого користувача може зупинити службу, закрити незбережені документи чи зробити систему непрацездатною. Команди `kill`, `pkill`, `killall`, `taskkill` і `Stop-Process` застосовуються лише до процесів, запущених у межах роботи: перед завершенням перевірте PID або шаблон імені командою `ps` чи `pgrep -a`. Примусове завершення (`kill -9`, `taskkill /F`, `Stop-Process -Force`) застосовується лише до власних навчальних процесів; команди з `sudo`, крім установлення пакетів під час підготовки середовища, виконуються лише з дозволу викладача.**
 
 ## Передумови
 
@@ -160,13 +162,75 @@ preview: "Перегляд і дерево процесів, сигнали, к�
 Таблиця 3 — Відповідність команд Linux і Windows
 
 | Дія | Linux | Windows (PowerShell / CMD) |
-|-----|-------|----------------------------|
+|----------------------|------------------|----------------------------|
 | Перелік процесів | `ps aux` | `Get-Process`, `tasklist` |
 | Батьківський процес | `ps -o ppid= -p PID` | `Get-CimInstance Win32_Process -Filter "ProcessId=PID"` → ParentProcessId |
 | Завершити коректно | `kill PID` | `taskkill /pid PID` |
 | Завершити примусово | `kill -9 PID` | `Stop-Process -Id PID -Force`, `taskkill /f /pid PID` |
 | Змінити пріоритет | `renice 10 -p PID` | `(Get-Process -Id PID).PriorityClass = 'BelowNormal'` |
-| Монітор у реальному часі | `top`, `htop` | диспетчер задач, `resmon` |
+| Монітор у реальному часі | `top`, `htop` | диспетчер завдань, `resmon` |
+
+### 8 Навчальні скрипти
+
+Для експериментів роботи потрібні три скрипти в каталозі `~/lab-proc`. Підготовка середовища:
+
+```bash
+sudo apt update
+sudo apt install -y htop stress-ng psmisc      # psmisc — pstree, killall
+mkdir -p ~/lab-proc && cd ~/lab-proc
+```
+
+`cpu_load.sh` — навантаження на процесор, порожній нескінченний цикл:
+
+```bash
+cat > cpu_load.sh << 'EOF'
+#!/bin/bash
+echo "cpu_load: PID $$"
+while :; do :; done
+EOF
+```
+
+`parent_child.sh` — батько з трьома дочірніми процесами:
+
+```bash
+cat > parent_child.sh << 'EOF'
+#!/bin/bash
+echo "Батько: PID $$"
+for i in 1 2 3; do
+    (
+        # $$ у підоболонці — PID батька; власний PID — $BASHPID
+        echo "Дитина $i: PID $BASHPID, батько $(ps -o ppid= -p $BASHPID)"
+        sleep 300
+    ) &
+done
+wait
+EOF
+```
+
+`stubborn.sh` — процес, що перехоплює SIGTERM:
+
+```bash
+cat > stubborn.sh << 'EOF'
+#!/bin/bash
+trap 'echo "SIGTERM проігноровано"' TERM
+echo "stubborn: PID $$"
+while :; do sleep 1; done
+EOF
+chmod +x cpu_load.sh parent_child.sh stubborn.sh
+```
+
+Зомбі- та осиротілий процеси відтворюють однорядковими командами:
+
+```bash
+# Зомбі: дитина sleep 1 завершується, а батько, замінений
+# командою exec на sleep 60, не викликає wait()
+bash -c 'sleep 1 & exec sleep 60' &
+sleep 2; ps -o pid,ppid,stat,cmd --ppid $!      # дитина у стані Z
+
+# Сирота: батько завершується одразу, дитина sleep 120 лишається
+bash -c 'sleep 120 & echo "дитина $!"; exit'
+ps -o pid,ppid,cmd -p PID_дитини                # хто став новим батьком
+```
 
 ## Приклад виконання
 
@@ -177,7 +241,7 @@ preview: "Перегляд і дерево процесів, сигнали, к�
 ```bash
 sudo apt update
 sudo apt install -y htop stress-ng psmisc      # psmisc — pstree, killall
-mkdir -p ~/lab11 && cd ~/lab11
+mkdir -p ~/lab-proc && cd ~/lab-proc
 
 # Навантаження на процесор: порожній нескінченний цикл
 cat > cpu_load.sh << 'EOF'
@@ -205,25 +269,25 @@ chmod +x cpu_load.sh parent_child.sh
 ### Крок 2. Перегляд і дерево процесів
 
 ```bash
-student@lab-vm:~/lab11$ ps -eo pid,ppid,stat,ni,rss,comm --sort=-rss | head -5
+student@lab-vm:~/lab-proc$ ps -eo pid,ppid,stat,ni,rss,comm --sort=-rss | head -5
     PID    PPID STAT  NI   RSS COMMAND
    2154    1921 Sl     0 412340 gnome-shell
    3877    2154 Sl     0 298144 firefox
    4012    3877 Sl     0 187532 Isolated Web Co
    2433    1921 Ssl    0  98216 gnome-software
 
-student@lab-vm:~/lab11$ ./parent_child.sh &
+student@lab-vm:~/lab-proc$ ./parent_child.sh &
 Батько: PID 5120
 Дитина 1: PID 5121, батько 5120
 Дитина 2: PID 5122, батько 5120
 Дитина 3: PID 5123, батько 5120
 
-student@lab-vm:~/lab11$ pstree -p 5120
+student@lab-vm:~/lab-proc$ pstree -p 5120
 parent_child.sh(5120)─┬─parent_child.sh(5121)───sleep(5124)
                       ├─parent_child.sh(5122)───sleep(5125)
                       └─parent_child.sh(5123)───sleep(5126)
 
-student@lab-vm:~/lab11$ kill 5120 5121 5122 5123; pkill -f 'sleep 300'
+student@lab-vm:~/lab-proc$ kill 5120 5121 5122 5123; pkill -f 'sleep 300'
 ```
 
 Кожна дитина — копія bash (підоболонка), яка вже сама запускає `sleep`. Колонка RSS показує фізичну пам'ять у кілобайтах; сортування `--sort=-rss` ставить найбільших споживачів угорі.
@@ -231,20 +295,20 @@ student@lab-vm:~/lab11$ kill 5120 5121 5122 5123; pkill -f 'sleep 300'
 ### Крок 3. Фонові завдання, Ctrl+Z і сигнали STOP/CONT
 
 ```bash
-student@lab-vm:~/lab11$ ./cpu_load.sh
+student@lab-vm:~/lab-proc$ ./cpu_load.sh
 cpu_load: PID 5210
 ^Z
 [1]+  Stopped                 ./cpu_load.sh
-student@lab-vm:~/lab11$ ps -o pid,stat,pcpu,comm -p 5210
+student@lab-vm:~/lab-proc$ ps -o pid,stat,pcpu,comm -p 5210
     PID STAT %CPU COMMAND
    5210 T    52.4 cpu_load.sh
-student@lab-vm:~/lab11$ bg %1
+student@lab-vm:~/lab-proc$ bg %1
 [1]+ ./cpu_load.sh &
-student@lab-vm:~/lab11$ kill -STOP 5210; ps -o stat= -p 5210
+student@lab-vm:~/lab-proc$ kill -STOP 5210; ps -o stat= -p 5210
 T
-student@lab-vm:~/lab11$ kill -CONT 5210; ps -o stat= -p 5210
+student@lab-vm:~/lab-proc$ kill -CONT 5210; ps -o stat= -p 5210
 R
-student@lab-vm:~/lab11$ kill 5210
+student@lab-vm:~/lab-proc$ kill 5210
 [1]+  Terminated              ./cpu_load.sh
 ```
 
@@ -253,17 +317,17 @@ student@lab-vm:~/lab11$ kill 5210
 ### Крок 4. SIGTERM проти SIGKILL
 
 ```bash
-student@lab-vm:~/lab11$ cat > stubborn.sh << 'EOF'
+student@lab-vm:~/lab-proc$ cat > stubborn.sh << 'EOF'
 #!/bin/bash
 trap 'echo "SIGTERM проігноровано"' TERM
 echo "stubborn: PID $$"
 while :; do sleep 1; done
 EOF
-student@lab-vm:~/lab11$ chmod +x stubborn.sh && ./stubborn.sh &
+student@lab-vm:~/lab-proc$ chmod +x stubborn.sh && ./stubborn.sh &
 stubborn: PID 5301
-student@lab-vm:~/lab11$ kill 5301
+student@lab-vm:~/lab-proc$ kill 5301
 SIGTERM проігноровано
-student@lab-vm:~/lab11$ kill -9 5301
+student@lab-vm:~/lab-proc$ kill -9 5301
 [1]+  Killed                  ./stubborn.sh
 ```
 
@@ -272,16 +336,17 @@ student@lab-vm:~/lab11$ kill -9 5301
 ### Крок 5. Пріоритети на одному ядрі
 
 ```bash
-student@lab-vm:~/lab11$ taskset -c 0 ./cpu_load.sh > /dev/null &
-student@lab-vm:~/lab11$ taskset -c 0 nice -n 10 ./cpu_load.sh > /dev/null &
-student@lab-vm:~/lab11$ sleep 20; top -b -n 1 -p "$(pgrep -d, cpu_load)" | tail -3
+student@lab-vm:~/lab-proc$ taskset -c 0 ./cpu_load.sh > /dev/null &
+student@lab-vm:~/lab-proc$ taskset -c 0 nice -n 10 ./cpu_load.sh > /dev/null &
+student@lab-vm:~/lab-proc$ sleep 20
+student@lab-vm:~/lab-proc$ top -b -n 1 -p "$(pgrep -d, cpu_load)" | tail -3
     PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
    5402 student   20   0    7372   3456   3200 R  91.0   0.1   0:18.20 cpu_load.sh
    5403 student   30  10    7372   3456   3200 R   9.0   0.1   0:01.81 cpu_load.sh
 
-student@lab-vm:~/lab11$ renice 0 -p 5403
+student@lab-vm:~/lab-proc$ renice 0 -p 5403
 renice: failed to set priority for 5403 (process ID): Permission denied
-student@lab-vm:~/lab11$ pkill cpu_load
+student@lab-vm:~/lab-proc$ pkill cpu_load
 ```
 
 Обидва процеси прив'язано до ядра 0, тому вони змагаються за нього: процес з nice 10 отримує приблизно 10 %, як і передбачає співвідношення ваг 1024 : 110. Повернути nice до 0 без sudo не можна — зменшення значення nice дозволене лише root.
@@ -289,9 +354,9 @@ student@lab-vm:~/lab11$ pkill cpu_load
 ### Крок 6. Зомбі та сирота
 
 ```bash
-student@lab-vm:~/lab11$ bash -c 'sleep 1 & exec sleep 60' &
+student@lab-vm:~/lab-proc$ bash -c 'sleep 1 & exec sleep 60' &
 [1] 5501
-student@lab-vm:~/lab11$ sleep 2; ps -o pid,ppid,stat,cmd --ppid 5501
+student@lab-vm:~/lab-proc$ sleep 2; ps -o pid,ppid,stat,cmd --ppid 5501
     PID    PPID STAT CMD
    5502    5501 Z    [sleep] <defunct>
 ```
@@ -299,12 +364,12 @@ student@lab-vm:~/lab11$ sleep 2; ps -o pid,ppid,stat,cmd --ppid 5501
 Оболонка запустила дитину `sleep 1`, а потім командою `exec` замінила себе програмою `sleep 60`, яка не викликає `wait()`. Дитина завершилася й стала зомбі. Коли `sleep 60` завершиться (або отримає `kill 5501`), зомбі перейде до нового батька й зникне.
 
 ```bash
-student@lab-vm:~/lab11$ bash -c 'sleep 120 & echo "дитина $!"; exit'
+student@lab-vm:~/lab-proc$ bash -c 'sleep 120 & echo "дитина $!"; exit'
 дитина 5610
-student@lab-vm:~/lab11$ ps -o pid,ppid,cmd -p 5610
+student@lab-vm:~/lab-proc$ ps -o pid,ppid,cmd -p 5610
     PID    PPID CMD
    5610    1873 sleep 120
-student@lab-vm:~/lab11$ ps -o pid,cmd -p 1873
+student@lab-vm:~/lab-proc$ ps -o pid,cmd -p 1873
     PID CMD
    1873 /usr/lib/systemd/systemd --user
 ```
@@ -340,9 +405,9 @@ PS C:\Users\Student> Stop-Process -Id $p.Id
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта.
+1. Отримати у викладача номер індивідуального варіанта.
 
-2. Підготувати середовище: встановити утиліти `htop`, `pstree`, `stress-ng`, створити каталог `~/lab11` і навчальні скрипти згідно з кроком 1.
+2. Підготувати середовище: встановити утиліти `htop`, `pstree`, `stress-ng`, створити каталог `~/lab-proc` і навчальні скрипти `cpu_load.sh`, `parent_child.sh`, `stubborn.sh` (див. підрозділ «Навчальні скрипти» теоретичних відомостей).
 
 3. Отримати перелік процесів трьома способами — `ps`, `ps aux`, `ps -ef` — і пояснити різницю у складі колонок.
 
@@ -350,15 +415,15 @@ PS C:\Users\Student> Stop-Process -Id $p.Id
 
 5. Знайти процес, зазначений у варіанті, визначити його PID, PPID, стан, пріоритет та обсяг зайнятої пам'яті (з `ps` і з `/proc/PID/status`).
 
-6. Запустити навчальний скрипт у фоновому режимі, перевести його на передній план і назад, зупинити й продовжити сигналами SIGSTOP/SIGCONT, після чого завершити сигналом, зазначеним у варіанті.
+6. Запустити навчальний скрипт `cpu_load.sh` у фоновому режимі, перевести його на передній план і назад, зупинити й продовжити сигналами SIGSTOP/SIGCONT, після чого завершити сигналом, зазначеним у варіанті.
 
-7. Порівняти дію сигналів SIGTERM і SIGKILL на процесі, що перехоплює SIGTERM. Зафіксувати, у чому полягає різниця.
+7. Порівняти дію сигналів SIGTERM і SIGKILL на процесі, що перехоплює SIGTERM (скрипт `stubborn.sh`). Зафіксувати, у чому полягає різниця.
 
-8. Запустити на одному ядрі (`taskset -c 0`) два процеси навантаження, один із пріоритетом свого варіанта, і порівняти їхні частки CPU. Змінити пріоритет уже запущеного процесу командою `renice` і пояснити, чому зменшення значення потребує прав root.
+8. Запустити на одному ядрі (`taskset -c 0`) два процеси навантаження `cpu_load.sh`, один із пріоритетом свого варіанта, і порівняти їхні частки CPU. Змінити пріоритет уже запущеного процесу командою `renice` і пояснити, чому зменшення значення потребує прав root.
 
-9. Відтворити зомбі- та осиротілий процес за кроком 6. Зафіксувати стан процесу у виводі `ps` і визначити, який процес став батьком сироти у вашій системі.
+9. Відтворити зомбі- та осиротілий процес командами з підрозділу «Навчальні скрипти». Зафіксувати стан процесу у виводі `ps` і визначити, який процес став батьком сироти у вашій системі.
 
-10. Виконати в Windows перегляд процесів, визначення батьківського процесу, зміну класу пріоритету й завершення процесу за кроком 7.
+10. Виконати в Windows перегляд процесів, визначення батьківського процесу, зміну класу пріоритету й завершення процесу командами PowerShell з таблиці «Відповідність команд Linux і Windows» (наприклад, для запущеного `notepad`).
 
 11. Виконати індивідуальне завдання свого варіанта.
 
@@ -372,9 +437,9 @@ PS C:\Users\Student> Stop-Process -Id $p.Id
 - постановку задачі за індивідуальним варіантом;
 - таблицю з переліком досліджених процесів: PID, PPID, стан, пріоритет, пам'ять;
 - перелік виконаних команд із поясненням призначення кожного ключа;
-- знімки екрана з результатами кожного кроку, зокрема вивід `pstree`, стан зомбі-процесу й частки CPU за різних nice;
+- знімки екрана з результатами кожного пункту, зокрема вивід `pstree`, стан зомбі-процесу й частки CPU за різних nice;
 - порівняння дії сигналів SIGTERM і SIGKILL;
-- порівняння засобів керування процесами в Linux і Windows за результатами кроку 7;
+- порівняння засобів керування процесами в Linux і Windows за результатами пункту 10;
 - текст і результат роботи скрипта індивідуального завдання;
 - висновок про те, якими засобами адміністратор діагностує та усуває проблеми з процесами.
 

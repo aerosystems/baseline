@@ -15,8 +15,11 @@ import { tmpdir } from 'os';
 
 // Pandoc reader and writer options shared by every conversion.
 // Highlighting is off: printed documents show code in plain black.
+// raw_tex is off: a Windows path outside backticks (C:\Users\report.txt,
+// OS_LAB\bin) was read as TeX commands and every part after a backslash
+// silently vanished; raw blocks go through {=openxml}, never TeX.
 export const PANDOC_ARGS = [
-  '--from=markdown+yaml_metadata_block+pipe_tables+fenced_code_blocks+task_lists+raw_attribute',
+  '--from=markdown+yaml_metadata_block+pipe_tables+fenced_code_blocks+task_lists+raw_attribute-raw_tex',
   '--to=docx',
   '--wrap=none',
   '--standalone',
@@ -168,19 +171,29 @@ export function formatTable(table, { align, headerAlign, rowHeight } = {}) {
   );
 
   // Header row alignment is written into every cell: it outranks the table
-  // style, and some previewers read nothing else
+  // style, and some previewers read nothing else. The first rows keep with
+  // the next: a table never starts at the foot of a page with only its
+  // header and one row there
+  let rowIndex = 0;
+  const rowCount = (out.match(/<w:tr>/g) ?? []).length;
   out = out.replace(/<w:tr>([\s\S]*?)<\/w:tr>/g, (row, inner) => {
     const header = /<w:tblHeader\b/.test(inner);
-    let cells = paragraph(inner, header && headerAlign ? [['jc', `<w:jc w:val="${headerAlign}"/>`]] : []);
+    const extra = [];
+    if (header && headerAlign) extra.push(['jc', `<w:jc w:val="${headerAlign}"/>`]);
+    // and the last row never stands alone on a page: the one before it keeps
+    // with it
+    if (rowIndex < 3 || rowIndex === rowCount - 2) extra.push(['keepNext', '<w:keepNext/>']);
+    rowIndex++;
+    let cells = paragraph(inner, extra);
 
-    if (rowHeight) {
-      const height = `<w:trHeight w:val="${rowHeight}"/>`;
-      cells = cells.includes('<w:trPr>')
-        ? cells.replace('<w:trPr>', `<w:trPr>${height}`)
-        : cells.includes('<w:trPr />') || cells.includes('<w:trPr/>')
-          ? cells.replace(/<w:trPr\s*\/>/, `<w:trPr>${height}</w:trPr>`)
-          : `<w:trPr>${height}</w:trPr>${cells}`;
-    }
+    // A row is never split between pages: half a row on each page reads as two
+    // rows, and the header repeats above the second half
+    const rowProperties = '<w:cantSplit/>' + (rowHeight ? `<w:trHeight w:val="${rowHeight}"/>` : '');
+    cells = cells.includes('<w:trPr>')
+      ? cells.replace('<w:trPr>', `<w:trPr>${rowProperties}`)
+      : cells.includes('<w:trPr />') || cells.includes('<w:trPr/>')
+        ? cells.replace(/<w:trPr\s*\/>/, `<w:trPr>${rowProperties}</w:trPr>`)
+        : `<w:trPr>${rowProperties}</w:trPr>${cells}`;
     return `<w:tr>${cells}</w:tr>`;
   });
 
@@ -324,12 +337,20 @@ export function limitFigureHeight(document, maxHeight) {
  * into every table as well — and its fill into the cell, where every renderer
  * looks for it — because a table style is another thing those previewers skip.
  */
+// Listings up to this many lines are kept on one page
+const MAX_UNSPLIT_LISTING = 45;
+
 function formatListings(document, { line, lineRule, width, borders, fill, cellMargins }) {
   // A table carries no spacing of its own, so the air above and below the frame
   // is an empty paragraph of an exact height
-  const spacer =
-    '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>' +
-    '<w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:pPr></w:p>';
+  // The one above keeps with the listing, or it would break the keep-with-next
+  // chain of a heading right before the listing and leave the heading alone at
+  // the foot of a page
+  const spacerProps = keep =>
+    `<w:pPr>${keep ? '<w:keepNext/>' : ''}<w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/>` +
+    '<w:rPr><w:sz w:val="4"/><w:szCs w:val="4"/></w:rPr></w:pPr>';
+  const spacerAbove = `<w:p>${spacerProps(true)}</w:p>`;
+  const spacer = `<w:p>${spacerProps(false)}</w:p>`;
 
   return document.replace(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g, paragraph => {
     if (!paragraph.includes('w:val="SourceCode"')) return paragraph;
@@ -346,20 +367,68 @@ function formatListings(document, { line, lineRule, width, borders, fill, cellMa
       `<w:pPr><w:pStyle w:val="SourceCode"/>` +
       `<w:spacing w:before="0" w:after="0" w:line="${line}" w:lineRule="${lineRule}"/></w:pPr>`;
 
-    const lines = body
-      .split(/<w:r>\s*<w:br\s*\/>\s*<\/w:r>/)
+    const codeLines = body.split(/<w:r>\s*<w:br\s*\/>\s*<\/w:r>/);
+    const lines = codeLines
       .map(code => `${opening}${properties}${code}</w:p>`)
       .join('');
+    // A listing that fits a page is not split across two: half an ASCII
+    // frame on each page reads as two broken pictures, and a heading left at
+    // the foot of a page loses its listing. A longer one may break between
+    // lines, as before.
+    const row = codeLines.length <= MAX_UNSPLIT_LISTING ? '<w:tr><w:trPr><w:cantSplit/></w:trPr>' : '<w:tr>';
 
-    return spacer +
+    return spacerAbove +
       '<w:tbl><w:tblPr><w:tblStyle w:val="SourceCodeTable"/>' +
       `<w:tblW w:type="dxa" w:w="${width}"/><w:tblInd w:w="0" w:type="dxa"/>` +
       `${borders}${fill}<w:tblLayout w:type="fixed"/>${cellMargins}` +
       '<w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>' +
       `</w:tblPr><w:tblGrid><w:gridCol w:w="${width}"/></w:tblGrid>` +
-      `<w:tr><w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${width}"/>${fill}</w:tcPr>${lines}</w:tc></w:tr></w:tbl>` +
+      `${row}<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="${width}"/>${fill}</w:tcPr>${lines}</w:tc></w:tr></w:tbl>` +
       spacer;
   });
+}
+
+/**
+ * A paragraph that ends with a colon introduces what follows — a listing, a
+ * table, a list — and keeps with it, or it stayed at the foot of a page with
+ * its listing on the next one
+ */
+function keepLeadIns(document) {
+  return document.replace(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, paragraph => {
+    if (!/w:val="(BodyText|FirstParagraph)"/.test(paragraph)) return paragraph;
+    const text = [...paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map(m => m[1]).join('').trim();
+    if (!text.endsWith(':') || /<w:keepNext\/>/.test(paragraph)) return paragraph;
+    return paragraph.replace(/<w:pPr>/, '<w:pPr><w:keepNext/>');
+  });
+}
+
+/**
+ * U+2011 (a hyphen that does not break «с.38-44») is a character few fonts
+ * have; Word has its own element for it, which every font prints
+ */
+function noBreakHyphens(document) {
+  // «LAB-CMD», «~/lab-fs» in running text: a name joined by a hyphen does not
+  // break there. Never in a listing, where the hyphen is part of a command
+  document = document.replace(/<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, paragraph =>
+    paragraph.includes('w:val="SourceCode"') ? paragraph :
+      paragraph.replace(/<w:t( [^>]*)?>([^<]*)<\/w:t>/g, (match, attributes = '', text) =>
+        `<w:t${attributes}>${text.replace(/\b(LAB|lab)-(?=[A-Za-z])/g, '$1\u2011')}</w:t>`)
+        // a command or a name in running text («--remove-home», «Stop-Process»,
+        // «Wi-Fi», «X-сервер», «Ель-Гамаля») is not split at its hyphen
+        .replace(/(<w:rStyle w:val="VerbatimChar"\s*\/>(?:(?!<\/w:r>)[\s\S])*?<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g,
+          (match, head, text) => head + text.replace(/-/g, '\u2011'))
+        // «990-му», «2-й»: a number and its ending are one word
+        .replace(/(<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g, (match, head, text) => head +
+          text.replace(/(\d)-(\p{Ll}{1,3})(?![\p{L}\p{N}])/gu, '$1\u2011$2'))
+        // (a URL keeps its hyphens: it may only break somewhere)
+        .replace(/(<w:t(?: [^>]*)?>)([^<]*)(?=<\/w:t>)/g, (match, head, text) => head +
+          text.split(/(\S*:\/\/\S*)/).map((part, i) => i % 2 ? part :
+            part.replace(/(?<![\p{L}\p{N}-])[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, word =>
+              // a name of two people («Ель-Гамаля», «Діффі-Геллмана») is one word too
+            /[A-Za-z]/.test(word) || /^\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)+$/u.test(word)
+              ? word.replace(/-/g, '\u2011') : word)).join('')));
+  return document.replace(/<w:t( [^>]*)?>([^<]*\u2011[^<]*)<\/w:t>/g, (match, attributes, text) =>
+    text.split('\u2011').map(part => `<w:t xml:space="preserve">${part}</w:t>`).join('<w:noBreakHyphen/>'));
 }
 
 /**
@@ -405,7 +474,7 @@ export function applyReferenceFormatting(docxPath, { tableWidth, figureHeight, l
       .replace(/<w:tbl>[\s\S]*?<\/w:tblGrid>/g, grid => stretchTable(grid, tableWidth))
       .replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, whole => formatTable(whole, table));
 
-    const formatted = formatListings(document, { ...listing, width: tableWidth });
+    const formatted = keepLeadIns(noBreakHyphens(formatListings(document, { ...listing, width: tableWidth })));
     writeFileSync(documentPath, figureHeight ? limitFigureHeight(formatted, figureHeight) : formatted);
 
     const numberingPath = join(work, 'word', 'numbering.xml');

@@ -17,7 +17,7 @@
  *   lists     see LIST_GEOMETRY in scripts/generate-docx.js — Pandoc builds its
  *             own numbering definitions, so list geometry is patched afterwards
  *
- * Usage: node scripts/templates/build-reference-docx.mjs
+ * Usage: node scripts/templates/build-reference-docx.mjs [lab|report|package ...]
  */
 
 import { spawnSync } from 'child_process';
@@ -70,6 +70,42 @@ const PROFILES = {
     tableCaption: { before: BLANK_LINE, after: 0, jc: 'left', ind: '<w:ind w:left="2127" w:hanging="1560"/>' },
     tableHeaderBold: false,
     pageNumbers: true
+  },
+  // package — the printed package of one group (data/ samples of the
+  //           "Пакет лабораторних робіт" kind): the layout of the lab guides,
+  //           but bound, so a 3 cm left margin, line 1.5 as in the sample, and
+  //           numbered pages — the number top centre on every page but the
+  //           title page
+  package: {
+    output: 'package-template.docx',
+    line: 360,
+    margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
+    indent: 709,
+    heading: { before: 240, after: 120 },
+    figure: { before: 160, between: 60, caption: 60, after: 160 },
+    tableCaption: { before: 160, after: 60, jc: 'center', ind: '<w:ind w:firstLine="0"/>' },
+    tableHeaderBold: true,
+    pageNumbers: true,
+    pageNumberAlign: 'center',
+    heading1: { pageBreak: true }
+  },
+  // nmk — конспект лекцій and пакет СРС of a group (data/nmk/example/): the
+  //       bound page of the package, but single spacing as in those samples
+  nmk: {
+    output: 'nmk-template.docx',
+    // «Лекція N. Тема» / «СРС № N» as in the samples: bold, underlined, at the
+    // paragraph indent; the numbered plan items under it bold at the indent
+    heading1: { pageBreak: true, align: 'left', indent: 709, underline: true },
+    heading2: { align: 'left', indent: 709 },
+    line: 240,
+    margins: { top: 1134, right: 851, bottom: 1134, left: 1701 },
+    indent: 709,
+    heading: { before: 240, after: 120 },
+    figure: { before: 120, between: 60, caption: 60, after: 120 },
+    tableCaption: { before: 120, after: 60, jc: 'center', ind: '<w:ind w:firstLine="0"/>' },
+    tableHeaderBold: true,
+    pageNumbers: true,
+    pageNumberAlign: 'center'
   }
 };
 
@@ -99,11 +135,16 @@ const spacing = (before, after, line) =>
 const border = (side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`;
 const allBorders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('');
 
-// Paragraph style: centered bold section heading ("Теоретичні відомості")
-const sectionHeading = (id, name, before, after) => `
+// Paragraph style: centered bold section heading ("Теоретичні відомості").
+// A profile may reshape a level: `pageBreak` starts every such heading on a
+// new page (a unit of a printed package — a break paragraph between units
+// left a blank page whenever a unit filled its last page), `align` and
+// `indent` move it, `underline` underlines it («Лекція 1. Вступ до ОС» of the
+// samples)
+const sectionHeading = (id, name, before, after, shape = {}) => `
 <w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="FirstParagraph"/><w:qFormat/>
-<w:pPr><w:keepNext/>${spacing(before, after, LINE)}<w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>
-<w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/><w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`;
+<w:pPr><w:keepNext/>${shape.pageBreak ? '<w:pageBreakBefore/>' : ''}${spacing(shape.pageBreak ? 0 : before, after, LINE)}<w:ind w:firstLine="${shape.indent ?? 0}"/><w:jc w:val="${shape.align ?? 'center'}"/></w:pPr>
+<w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/>${shape.underline ? '<w:u w:val="single"/>' : ''}<w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`;
 
 // Paragraph style: left bold subsection heading ("1 Основні поняття", "Крок 1. ...")
 const subHeading = (id, name, before) => `
@@ -141,8 +182,8 @@ const buildStyles = () => ({
 <w:pPr>${spacing(0, 240, LINE)}<w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr>
 <w:rPr>${fonts(BODY_FONT)}<w:b/><w:bCs/><w:caps/><w:sz w:val="${BODY_SIZE}"/><w:szCs w:val="${BODY_SIZE}"/></w:rPr></w:style>`,
 
-  Heading1: sectionHeading('Heading1', 'heading 1', PROFILE.heading.before, PROFILE.heading.after),
-  Heading2: sectionHeading('Heading2', 'heading 2', PROFILE.heading.before, PROFILE.heading.after),
+  Heading1: sectionHeading('Heading1', 'heading 1', PROFILE.heading.before, PROFILE.heading.after, PROFILE.heading1),
+  Heading2: sectionHeading('Heading2', 'heading 2', PROFILE.heading.before, PROFILE.heading.after, PROFILE.heading2),
   Heading3: subHeading('Heading3', 'heading 3', 140),
   Heading4: subHeading('Heading4', 'heading 4', 120),
   Heading5: subHeading('Heading5', 'heading 5', 120),
@@ -176,6 +217,12 @@ const buildStyles = () => ({
 <w:tblCellMar><w:top w:w="${CODE_PAD}" w:type="dxa"/><w:left w:w="${CODE_PAD}" w:type="dxa"/><w:bottom w:w="${CODE_PAD}" w:type="dxa"/><w:right w:w="${CODE_PAD}" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>`,
 
   // Inline `code` keeps the body font, as in the reference documents.
+  // ⊕ ⊙ ⊞ ✓ and the like in running text: Times New Roman has none of them,
+  // Cambria Math (every Word since 2007) has them all
+  MathSymbol: `
+<w:style w:type="character" w:customStyle="1" w:styleId="MathSymbol"><w:name w:val="Math Symbol"/><w:basedOn w:val="DefaultParagraphFont"/>
+<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/></w:rPr></w:style>`,
+
   VerbatimChar: `
 <w:style w:type="character" w:customStyle="1" w:styleId="VerbatimChar"><w:name w:val="Verbatim Char"/><w:basedOn w:val="DefaultParagraphFont"/>
 <w:rPr>${fonts(BODY_FONT)}</w:rPr></w:style>`,
@@ -245,11 +292,12 @@ const HEADER_NS =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
   'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-const HEADERS = {
+// The number sits in the top right corner (report) or top centre (package)
+const HEADERS = (align = 'right') => ({
   'header-page.xml': {
     id: 'rIdHeaderPage',
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${HEADER_NS}>` +
-      '<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="right"/></w:pPr>' +
+      `<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="${align}"/></w:pPr>` +
       '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
       '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
       '<w:r><w:fldChar w:fldCharType="separate"/></w:r>' +
@@ -261,19 +309,19 @@ const HEADERS = {
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:hdr ${HEADER_NS}>` +
       '<w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr></w:p></w:hdr>'
   }
-};
+});
 
 const HEADER_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml';
 const HEADER_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header';
 
 /** Writes the page-number headers into an unpacked reference document */
-function addHeaders(docx) {
+function addHeaders(docx, align) {
   const typesPath = join(docx, '[Content_Types].xml');
   const relsPath = join(docx, 'word', '_rels', 'document.xml.rels');
   let types = readFileSync(typesPath, 'utf8');
   let rels = readFileSync(relsPath, 'utf8');
 
-  for (const [file, { id, xml }] of Object.entries(HEADERS)) {
+  for (const [file, { id, xml }] of Object.entries(HEADERS(align))) {
     writeFileSync(join(docx, 'word', file), xml);
     if (!types.includes(`/word/${file}`)) {
       types = types.replace('</Types>', `<Override PartName="/word/${file}" ContentType="${HEADER_TYPE}"/></Types>`);
@@ -333,13 +381,15 @@ function buildTemplate(profile) {
     writeFileSync(stylesPath, patchStyles(readFileSync(stylesPath, 'utf8')));
 
     const docPath = join(work, 'docx', 'word', 'document.xml');
+    // Pandoc 2.9 ships a reference document whose section is an empty
+    // <w:sectPr/>; Pandoc 3 writes it out in full
     const document = readFileSync(docPath, 'utf8').replace(
-      /<w:sectPr[\s\S]*?<\/w:sectPr>/,
+      /<w:sectPr\b[^>]*\/>|<w:sectPr\b[\s\S]*?<\/w:sectPr>/,
       sectPr(profile)
     );
     writeFileSync(docPath, document);
 
-    if (profile.pageNumbers) addHeaders(join(work, 'docx'));
+    if (profile.pageNumbers) addHeaders(join(work, 'docx'), profile.pageNumberAlign);
 
     // A .docx is a zip, and a zip stores the modification time of every entry.
     // Without freezing them a rebuild of an unchanged template differs byte for
@@ -362,6 +412,13 @@ function buildTemplate(profile) {
   }
 }
 
-for (const profile of Object.values(PROFILES)) {
-  buildTemplate(profile);
+// Every template by default; `node build-reference-docx.mjs package` rebuilds
+// only the named ones, so adding a template does not rewrite the others
+const requested = process.argv.slice(2);
+for (const unknown of requested.filter(name => !PROFILES[name])) {
+  console.error(`[error] unknown template "${unknown}"; known: ${Object.keys(PROFILES).join(', ')}`);
+  process.exit(1);
+}
+for (const [name, profile] of Object.entries(PROFILES)) {
+  if (!requested.length || requested.includes(name)) buildTemplate(profile);
 }

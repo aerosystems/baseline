@@ -3,6 +3,22 @@ title: "Електронний цифровий підпис. Хеш-функц�
 type: lecture
 order: 3
 preview: "ЕЦП, криптографічні хеш-функції, SHA, застосування."
+goal: "Ознайомитися з принципом електронного цифрового підпису, властивостями однонаправлених хеш-функцій та їх застосуванням для забезпечення цілісності й автентичності даних."
+plan:
+  - "Призначення та принцип електронного цифрового підпису"
+  - "Однонаправлені хеш-функції: властивості та основні сімейства"
+  - "Цифровий підпис з використанням хеш-функції та інші застосування хеш-функцій"
+planSections:
+  - 2
+  - 2
+  - 2
+selfCheck:
+  - "Які властивості інформації забезпечує електронний цифровий підпис?"
+  - "Яким ключем створюють цифровий підпис і яким його перевіряють?"
+  - "Які властивості повинна мати криптографічна хеш-функція?"
+  - "Чому підписують не сам документ, а його хеш?"
+  - "Чому MD5 і SHA-1 не рекомендують для цифрового підпису?"
+  - "Чим HMAC відрізняється від простого хешування повідомлення разом із ключем?"
 ---
 
 ## Навіщо потрібен цифровий підпис?
@@ -123,10 +139,11 @@ preview: "ЕЦП, криптографічні хеш-функції, SHA, за�
 │  5. СТІЙКІСТЬ ДО КОЛІЗІЙ (Collision Resistance)                     │
 │     Неможливо знайти будь-які M₁ ≠ M₂: H(M₁) = H(M₂)                │
 │     Через парадокс днів народження колізію n-бітного хешу           │
-│     знаходять за ~2^(n/2) спроб: для SHA-256 це 2¹²⁸, для MD5 — 2⁶⁴ │
+│     знаходять за ≈2^(n/2) спроб:                                    │
+│     для SHA-256 це 2¹²⁸, для MD5 — 2⁶⁴                              │
 │                                                                     │
 │  6. ЛАВИННИЙ ЕФЕКТ                                                  │
-│     Зміна 1 біта входу → зміна ~50% бітів виходу                    │
+│     Зміна 1 біта входу → зміна ≈50 % бітів виходу                   │
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -138,7 +155,8 @@ preview: "ЕЦП, криптографічні хеш-функції, SHA, за�
 #include <string>
 #include <bitset>
 
-std::string sha256(const std::string& message);   // реалізація з лабораторної роботи №7
+// реалізація з лабораторної роботи про SHA
+std::string sha256(const std::string& message);
 
 // Кількість різних бітів двох шістнадцяткових хешів
 int countDifferentBits(const std::string& hex1, const std::string& hex2) {
@@ -150,7 +168,8 @@ int countDifferentBits(const std::string& hex1, const std::string& hex2) {
 
     int diff = 0;
     for (size_t i = 0; i < hex1.size(); ++i) {
-        diff += static_cast<int>(std::bitset<4>(value(hex1[i]) ^ value(hex2[i])).count());
+        diff += static_cast<int>(
+            std::bitset<4>(value(hex1[i]) ^ value(hex2[i])).count());
     }
     return diff;
 }
@@ -199,6 +218,7 @@ int main() {
 Колізії MD5 — не теорія. 2008 року дослідники підробили за їхньою допомогою сертифікат центру сертифікації, а 2012 року шпигунська програма Flame розповсюджувалася під виглядом оновлення Windows: автори знайшли колізію MD5 і виготовили фальшивий, але «дійсний» підпис Microsoft.
 
 **MD5 все ще використовують** (помилково!) для:
+
 - Контрольних сум файлів (краще SHA-256): від випадкового пошкодження MD5 захищає, від навмисної підміни — ні
 - Хешування паролів (категорично не можна!)
 
@@ -249,7 +269,7 @@ int main() {
 
 ```cpp
 // Стандартної хеш-функції в C++ немає: беруть або власну реалізацію
-// (лабораторна робота №7), або бібліотеку OpenSSL.
+// (лабораторна робота «Реалізація алгоритму SHA»), або бібліотеку OpenSSL.
 #include <openssl/evp.h>
 #include <fstream>
 #include <iomanip>
@@ -272,7 +292,8 @@ std::string hashString(const std::string& data, const char* algorithm) {
 
     std::ostringstream out;
     for (unsigned int i = 0; i < length; ++i) {
-        out << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
+        out << std::hex << std::setw(2) << std::setfill('0')
+            << static_cast<int>(digest[i]);
     }
     return out.str();
 }
@@ -295,7 +316,8 @@ std::string hashFile(const std::string& path) {
 
     std::ostringstream out;
     for (unsigned int i = 0; i < length; ++i) {
-        out << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
+        out << std::hex << std::setw(2) << std::setfill('0')
+            << static_cast<int>(digest[i]);
     }
     return out.str();
 }
@@ -355,7 +377,7 @@ std::string hashFile(const std::string& path) {
 
 using u64 = unsigned long long;
 
-std::string sha256(const std::string& message);          // лабораторна робота №7
+std::string sha256(const std::string& message);   // лабораторна робота про SHA
 u64 hashToNumber(const std::string& message);            // перші 8 байтів хешу
 u64 fastPower(u64 base, u64 exp, u64 modulus);
 
@@ -383,11 +405,11 @@ private:
 
 ## Застосування хеш-функцій
 
-### 1. Цифровий підпис
+### Цифровий підпис
 
 Як розглянуто вище — підписуємо хеш, а не весь документ.
 
-### 2. Перевірка цілісності файлів
+### Перевірка цілісності файлів
 
 ```bash
 # Створення контрольної суми
@@ -397,7 +419,7 @@ sha256sum file.iso > file.iso.sha256
 sha256sum -c file.iso.sha256
 ```
 
-### 3. Зберігання паролів
+### Зберігання паролів
 
 **НІКОЛИ** не зберігайте паролі у відкритому вигляді!
 
@@ -429,7 +451,8 @@ std::string randomSalt(int bytes = 16) {
 // Спрощений аналог PBKDF2: багаторазове хешування.
 // У справжніх системах беруть готові функції: Argon2id, scrypt, bcrypt
 // або PBKDF2-HMAC-SHA256 (OWASP з 2023 року радить 600 000 ітерацій)
-std::string derive(const std::string& password, const std::string& salt, int iterations = 100000) {
+std::string derive(const std::string& password, const std::string& salt,
+                   int iterations = 100000) {
     std::string digest = sha256(salt + password);
     for (int i = 1; i < iterations; ++i) {
         digest = sha256(digest);
@@ -449,9 +472,10 @@ bool verifyPassword(const std::string& password, const StoredPassword& stored) {
 }
 ```
 
-### 4. Blockchain та Proof of Work
+### Blockchain та Proof of Work
 
 Bitcoin використовує SHA-256 для:
+
 - Хешування блоків
 - Proof of Work (знайти nonce, щоб хеш блоку був меншим за задану межу; у спрощеному вигляді — починався з N нулів)
 
@@ -464,7 +488,8 @@ std::string sha256(const std::string& message);
 
 // Proof of Work: шукаємо таке значення nonce, щоб хеш починався
 // із заданої кількості нулів. Складність зростає експоненційно.
-std::pair<unsigned long long, std::string> mineBlock(const std::string& data, int difficulty) {
+std::pair<unsigned long long, std::string> mineBlock(const std::string& data,
+                                                     int difficulty) {
     std::string prefix(difficulty, '0');
 
     for (unsigned long long nonce = 0; ; ++nonce) {
@@ -484,7 +509,7 @@ int main() {
 }
 ```
 
-### 5. HMAC (Hash-based Message Authentication Code)
+### HMAC (Hash-based Message Authentication Code)
 
 Для автентифікації повідомлень з симетричним ключем:
 
@@ -516,6 +541,16 @@ bool verifyHmac(const Bytes& key, const std::string& message, const Bytes& mac) 
     return constantTimeEquals(hmacSha256(key, message), mac);
 }
 ```
+
+## Завдання для самостійної роботи
+
+Виконайте завдання і запишіть використані команди, отримані результати та висновки.
+
+1. Створіть два текстові файли, що відрізняються одним символом, і обчисліть для них SHA-256 та MD5: у Linux — `sha256sum` і `md5sum`, у Windows PowerShell — `Get-FileHash file.txt -Algorithm SHA256` (і `-Algorithm MD5`). Порівняйте довжини хешів і поясніть, як результат ілюструє лавинний ефект.
+2. Перевірте цілісність будь-якого завантаженого файла (наприклад, образу дистрибутива Linux), для якого виробник публікує контрольну суму SHA-256. Опишіть, від чого захищає така перевірка, а від чого — ні, якщо контрольну суму розміщено на тому самому сервері, що й файл.
+3. Створіть і перевірте цифровий підпис засобами OpenSSL: `openssl genpkey -algorithm RSA -out key.pem`, `openssl pkey -in key.pem -pubout -out pub.pem`, `openssl dgst -sha256 -sign key.pem -out doc.sig doc.txt`, `openssl dgst -sha256 -verify pub.pem -signature doc.sig doc.txt`. Змініть у файлі `doc.txt` один символ, повторіть перевірку і поясніть результат.
+4. Обчисліть HMAC-SHA256 файла командою `openssl dgst -sha256 -hmac secret doc.txt` для двох різних ключів і порівняйте з простим хешем `openssl dgst -sha256 doc.txt`. Поясніть, чому HMAC не забезпечує неспростовності, а цифровий підпис — забезпечує.
+5. Складіть таблицю трьох властивостей криптографічної хеш-функції (стійкість до знаходження прообразу, другого прообразу і колізій): для кожної властивості наведіть приклад атаки, яку вона унеможливлює.
 
 ## Практичні завдання
 
@@ -701,7 +736,7 @@ bool verifyHmac(const Bytes& key, const std::string& message, const Bytes& mac) 
 │  Argon2id     │ змінний  │ безпечний   │ переможець PHC 2015        │
 │  scrypt       │ змінний  │ безпечний   │ вимагає багато пам'яті     │
 │                                                                     │
-│  КОЛІЗІЯ n-бітного хешу: ~2^(n/2) спроб (парадокс днів народження)  │
+│  КОЛІЗІЯ n-бітного хешу: ≈2^(n/2) спроб (парадокс днів народження)  │
 │  H(ключ ‖ M) — НЕ MAC (length extension); правильно — HMAC          │
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
@@ -753,7 +788,7 @@ gpg --verify file.txt.asc
 #include <string>
 #include <vector>
 
-// Власна реалізація SHA-256 — лабораторна робота №7
+// Власна реалізація SHA-256 — лабораторна робота про SHA
 std::string sha256(const std::string& data);
 
 // Бібліотека OpenSSL: SHA-256, SHA-512, SHA3-256

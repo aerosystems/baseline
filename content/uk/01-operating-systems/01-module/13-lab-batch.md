@@ -19,14 +19,14 @@ preview: "Змінні, параметри, умови, цикли та підп
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Скрипти цієї роботи видаляють і перезаписують файли. Усі дії виконуються виключно всередині навчального каталогу LAB3 на робочому столі. Перед першим запуском будь-якого скрипта, що видаляє дані, перевірте його в режимі виводу — замініть команду видалення на echo і переконайтеся, що перелік файлів саме той, який ви очікуєте.**
+**УВАГА. Скрипти цієї роботи видаляють і перезаписують файли. Усі дії виконуються виключно всередині навчального каталогу LAB-BATCH на робочому столі. Перед першим запуском будь-якого скрипта, що видаляє дані, перевірте його в режимі виводу — замініть команду видалення на echo і переконайтеся, що перелік файлів саме той, який ви очікуєте.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекція 1.10: Командні файли та структура команд пакетних файлів |
-| **Навички** | Лабораторна робота №2: навігація, маски імен, перенаправлення виводу |
+| **Навички** | Лабораторна робота «Робота з файлами та каталогами в командному рядку ОС Windows»: навігація, маски імен, перенаправлення виводу |
 | **Середовище** | Windows 10/11, cmd.exe, текстовий редактор |
 
 ## Теоретичні відомості
@@ -65,8 +65,8 @@ endlocal
 Змінна створюється командою `set` і розгортається у відсотках. Пробіли навколо знака рівності стають частиною імені або значення, тому їх не ставлять.
 
 ```cmd
-set name=LAB3
-set "path_to_log=%USERPROFILE%\Desktop\LAB3\log.txt"
+set name=LAB-BATCH
+set "path_to_log=%USERPROFILE%\Desktop\LAB-BATCH\log.txt"
 echo Каталог: %name%
 ```
 
@@ -83,7 +83,7 @@ echo Каталог: %name%
 | `%~x1` | тільки розширення | `.txt` |
 | `%~d1` | літеру диска | `C:` |
 | `%~p1` | шлях без диска й імені | `\Data\` |
-| `%~dp0` | каталог самого скрипта | `C:\Users\Student\Desktop\LAB3\` |
+| `%~dp0` | каталог самого скрипта | `C:\Users\Student\Desktop\LAB-BATCH\` |
 | `%~z1` | розмір файлу в байтах | `1024` |
 | `%~t1` | дату й час зміни | `17.09.2026 22:15` |
 
@@ -224,11 +224,11 @@ if %errorlevel% geq 8 (
 
 ```cmd
 C:\Users\Student> cd %USERPROFILE%\Desktop
-C:\Users\Student\Desktop> md LAB3\src LAB3\bak LAB3\logs
-C:\Users\Student\Desktop> cd LAB3
-C:\...\LAB3> copy %SystemRoot%\System32\drivers\etc\hosts src\hosts.txt
+C:\Users\Student\Desktop> md LAB-BATCH\src LAB-BATCH\bak LAB-BATCH\logs
+C:\Users\Student\Desktop> cd LAB-BATCH
+C:\...\LAB-BATCH> copy %SystemRoot%\System32\drivers\etc\hosts src\hosts.txt
         1 file(s) copied.
-C:\...\LAB3> notepad hello.bat
+C:\...\LAB-BATCH> notepad hello.bat
 ```
 
 Вміст `hello.bat`:
@@ -244,10 +244,10 @@ pause
 ```
 
 ```cmd
-C:\...\LAB3> hello.bat
+C:\...\LAB-BATCH> hello.bat
 Скрипт: hello
-Каталог скрипта: C:\Users\Student\Desktop\LAB3\
-Поточний каталог: C:\Users\Student\Desktop\LAB3
+Каталог скрипта: C:\Users\Student\Desktop\LAB-BATCH\
+Поточний каталог: C:\Users\Student\Desktop\LAB-BATCH
 Користувач: Student
 Press any key to continue . . .
 ```
@@ -275,17 +275,17 @@ exit /b 0
 ```
 
 ```cmd
-C:\...\LAB3> info.bat
+C:\...\LAB-BATCH> info.bat
 Використання: info <файл>
-C:\...\LAB3> echo %errorlevel%
+C:\...\LAB-BATCH> echo %errorlevel%
 1
 
-C:\...\LAB3> info.bat src\hosts.txt
+C:\...\LAB-BATCH> info.bat src\hosts.txt
 Ім'я:        hosts
 Розширення:  .txt
 Розмір:      824 байт
 Змінено:     17.09.2026 21:40
-C:\...\LAB3> echo %errorlevel%
+C:\...\LAB-BATCH> echo %errorlevel%
 0
 ```
 
@@ -311,7 +311,7 @@ endlocal
 ```
 
 ```cmd
-C:\...\LAB3> count.bat
+C:\...\LAB-BATCH> count.bat
 1) hosts.txt — 824 байт
 2) readme.txt — 132 байт
 Файлів: 2, загальний обсяг: 956 байт
@@ -341,7 +341,7 @@ if %errorlevel% geq 8 (
     exit /b %errorlevel%
 )
 
-call :log Призначення: "%dst%"
+call :log Куди: "%dst%"
 endlocal
 exit /b 0
 
@@ -351,10 +351,10 @@ goto :eof
 ```
 
 ```cmd
-C:\...\LAB3> backup.bat
-C:\...\LAB3> type logs\backup.log
-[17.09.2026 22:03:11,45] Джерело: "C:\Users\Student\Desktop\LAB3\src"
-[17.09.2026 22:03:11,63] Призначення: "C:\Users\Student\Desktop\LAB3\bak\2026-09-17"
+C:\...\LAB-BATCH> backup.bat
+C:\...\LAB-BATCH> type logs\backup.log
+[17.09.2026 22:03:11,45] Джерело: "C:\Users\Student\Desktop\LAB-BATCH\src"
+[17.09.2026 22:03:11,63] Куди: "C:\Users\Student\Desktop\LAB-BATCH\bak\2026-09-17"
 ```
 
 Підстановка виду `%date:~6,4%` вирізає з рядка дати чотири символи, починаючи з сьомого, — так формують ім'я каталогу, що сортується за зростанням.
@@ -381,12 +381,12 @@ for /f "usebackq skip=1 tokens=1,2 delims=;" %%a in ("%~dp0src\users.csv") do (
 ```
 
 ```cmd
-C:\...\LAB3> type src\users.csv
+C:\...\LAB-BATCH> type src\users.csv
 name;department
 ivanov;IT
 petrenko;Accounting
 
-C:\...\LAB3> parse.bat
+C:\...\LAB-BATCH> parse.bat
 Користувач ivanov працює у відділі IT
 Користувач petrenko працює у відділі Accounting
 ```
@@ -415,9 +415,9 @@ echo Готово
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта.
+1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити на робочому столі каталог LAB3 з підкаталогами src, bak і logs. Наповнити src принаймні п'ятьма файлами різних типів, зокрема одним текстовим файлом з даними у стовпцях.
+2. Створити на робочому столі каталог LAB-BATCH з підкаталогами src, bak і logs. Наповнити src принаймні п'ятьма файлами різних типів, зокрема одним текстовим файлом з даними у стовпцях.
 
 3. Написати скрипт `info.bat`, який приймає ім'я файлу параметром, перевіряє його існування і виводить ім'я, розширення, розмір та дату зміни. Передбачити коди повернення для випадків «параметр не переданий» і «файл не знайдено». Перевірити обидва випадки й зафіксувати значення `errorlevel`.
 

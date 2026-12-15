@@ -19,14 +19,14 @@ preview: "FHS, навігація, пошук, посилання, монтув�
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Робота містить команди видалення файлів і монтування носіїв. Команда `rm` не переміщує файли до кошика — вони знищуються одразу, а `rm -rf` не запитує підтвердження. Усі дії виконуються виключно всередині навчального каталогу `~/lab7`. Команди `mount`, `umount` і форматування виконуються лише на носії, вказаному викладачем.**
+**УВАГА. Робота містить команди видалення файлів і монтування носіїв. Команда `rm` не переміщує файли до кошика — вони знищуються одразу, а `rm -rf` не запитує підтвердження. Усі дії виконуються виключно всередині навчального каталогу `~/lab-fs`. Команди `mount`, `umount` і форматування виконуються лише на носії, вказаному викладачем.**
 
 ## Передумови
 
 | Вимога | Опис |
 |--------|------|
 | **Знання** | Лекція 1.15: Файлова система Linux, структура FHS, стандартні програми |
-| **Навички** | Лабораторна робота №6: базові команди, довідка, права sudo |
+| **Навички** | Лабораторна робота «Основні принципи функціонування ОС Linux»: базові команди, довідка, права sudo |
 | **Середовище** | Ubuntu 22.04+, термінал, додатковий носій для монтування |
 
 ## Теоретичні відомості
@@ -74,11 +74,11 @@ file report.txt          # визначити реальний тип вміст
 ### 4 Пошук файлів
 
 ```bash
-find ~/lab7 -name "*.log"              # за іменем
-find ~/lab7 -iname "*.LOG"             # без урахування регістру
+find ~/lab-fs -name "*.log"            # за іменем
+find ~/lab-fs -iname "*.LOG"           # без урахування регістру
 find /var/log -type f -size +1M        # файли більші за 1 МБ
 find ~ -mtime -1                       # змінені за останню добу
-find ~/lab7 -type f -exec wc -l {} \;  # виконати команду над кожним
+find ~/lab-fs -type f -exec wc -l {} \; # виконати команду над кожним
 locate passwd                          # швидкий пошук за індексом
 grep -rn "PATH" /etc/profile.d/        # пошук усередині файлів
 ```
@@ -122,7 +122,7 @@ sudo umount /mnt/lab                   # від'єднати
 ```bash
 df -h                                  # вільне місце за точками монтування
 df -i                                  # вільні inode
-du -sh ~/lab7                          # обсяг каталогу
+du -sh ~/lab-fs                        # обсяг каталогу
 du -h --max-depth=1 /var | sort -h     # найбільші підкаталоги
 ncdu /var                              # інтерактивний аналіз (за наявності)
 ```
@@ -159,15 +159,15 @@ zip -r archive.zip dir/                # сумісний із Windows форм�
 ### Крок 1. Пісочниця та структура каталогів
 
 ```bash
-student@lab-vm:~$ mkdir -p ~/lab7/{src,docs,bak,mnt}
-student@lab-vm:~$ cd ~/lab7
-student@lab-vm:~/lab7$ cp /etc/services /etc/hosts /etc/passwd src/
-student@lab-vm:~/lab7$ ls -lh src/
+student@lab-vm:~$ mkdir -p ~/lab-fs/{src,docs,bak,mnt}
+student@lab-vm:~$ cd ~/lab-fs
+student@lab-vm:~/lab-fs$ cp /etc/services /etc/hosts /etc/passwd src/
+student@lab-vm:~/lab-fs$ ls -lh src/
 -rw-r--r-- 1 student student  221 вер 18 10:12 hosts
 -rw-r--r-- 1 student student 3,0K вер 18 10:12 passwd
 -rw-r--r-- 1 student student  13K вер 18 10:12 services
 
-student@lab-vm:~/lab7$ tree -L 1
+student@lab-vm:~/lab-fs$ tree -L 1
 .
 ├── bak
 ├── docs
@@ -175,24 +175,24 @@ student@lab-vm:~/lab7$ tree -L 1
 └── src
 ```
 
-Фігурні дужки розгортаються оболонкою: один рядок `mkdir -p ~/lab7/{src,docs,bak,mnt}` створює одразу чотири каталоги.
+Фігурні дужки розгортаються оболонкою: один рядок `mkdir -p ~/lab-fs/{src,docs,bak,mnt}` створює одразу чотири каталоги.
 
 ### Крок 2. Метадані та типи файлів
 
 ```bash
-student@lab-vm:~/lab7$ stat src/hosts
+student@lab-vm:~/lab-fs$ stat src/hosts
   File: src/hosts
   Size: 221        Blocks: 8          IO Block: 4096   regular file
 Device: 8,2	Inode: 1443521     Links: 1
 Access: (0644/-rw-r--r--)  Uid: ( 1000/student)   Gid: ( 1000/student)
 Modify: 2026-09-18 10:12:03.412000000 +0300
 
-student@lab-vm:~/lab7$ file src/*
+student@lab-vm:~/lab-fs$ file src/*
 src/hosts:    ASCII text
 src/passwd:   ASCII text
 src/services: ASCII text
 
-student@lab-vm:~/lab7$ file /bin/ls
+student@lab-vm:~/lab-fs$ file /bin/ls
 /bin/ls: ELF 64-bit LSB pie executable, x86-64, dynamically linked
 ```
 
@@ -201,22 +201,22 @@ student@lab-vm:~/lab7$ file /bin/ls
 ### Крок 3. Пошук
 
 ```bash
-student@lab-vm:~/lab7$ find /etc -name "*.conf" -size +10k 2>/dev/null | head -3
+student@lab-vm:~/lab-fs$ find /etc -name "*.conf" -size +10k 2>/dev/null | head -3
 /etc/brltty.conf
 /etc/sensors3.conf
 /etc/ca-certificates.conf
 
-student@lab-vm:~/lab7$ find ~/lab7 -type f -mmin -10
-/home/student/lab7/src/hosts
-/home/student/lab7/src/passwd
-/home/student/lab7/src/services
+student@lab-vm:~/lab-fs$ find ~/lab-fs -type f -mmin -10
+/home/student/lab-fs/src/hosts
+/home/student/lab-fs/src/passwd
+/home/student/lab-fs/src/services
 
-student@lab-vm:~/lab7$ find src -type f -exec wc -l {} \;
+student@lab-vm:~/lab-fs$ find src -type f -exec wc -l {} \;
 9 src/hosts
 48 src/passwd
 352 src/services
 
-student@lab-vm:~/lab7$ grep -c "^#" src/services
+student@lab-vm:~/lab-fs$ grep -c "^#" src/services
 21
 ```
 
@@ -225,23 +225,23 @@ student@lab-vm:~/lab7$ grep -c "^#" src/services
 ### Крок 4. Посилання
 
 ```bash
-student@lab-vm:~/lab7$ ln src/hosts docs/hosts-hard
-student@lab-vm:~/lab7$ ln -s ../src/hosts docs/hosts-soft
-student@lab-vm:~/lab7$ ls -l docs/
+student@lab-vm:~/lab-fs$ ln src/hosts docs/hosts-hard
+student@lab-vm:~/lab-fs$ ln -s ../src/hosts docs/hosts-soft
+student@lab-vm:~/lab-fs$ ls -l docs/
 -rw-r--r-- 2 student student 221 вер 18 10:12 hosts-hard
 lrwxrwxrwx 1 student student  12 вер 18 10:20 hosts-soft -> ../src/hosts
 
-student@lab-vm:~/lab7$ stat -c "%i %n" src/hosts docs/hosts-hard docs/hosts-soft
+student@lab-vm:~/lab-fs$ stat -c "%i %n" src/hosts docs/hosts-hard docs/hosts-soft
 1443521 src/hosts
 1443521 docs/hosts-hard
 1443902 docs/hosts-soft
 
-student@lab-vm:~/lab7$ rm src/hosts
-student@lab-vm:~/lab7$ cat docs/hosts-hard | head -2
+student@lab-vm:~/lab-fs$ rm src/hosts
+student@lab-vm:~/lab-fs$ cat docs/hosts-hard | head -2
 127.0.0.1	localhost
 127.0.1.1	lab-vm
 
-student@lab-vm:~/lab7$ cat docs/hosts-soft
+student@lab-vm:~/lab-fs$ cat docs/hosts-soft
 cat: docs/hosts-soft: No such file or directory
 ```
 
@@ -250,7 +250,7 @@ cat: docs/hosts-soft: No such file or directory
 ### Крок 5. Монтування носія
 
 ```bash
-student@lab-vm:~/lab7$ lsblk
+student@lab-vm:~/lab-fs$ lsblk
 NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
 sda      8:0    0   25G  0 disk
 ├─sda1   8:1    0    1G  0 part /boot/efi
@@ -258,20 +258,20 @@ sda      8:0    0   25G  0 disk
 sdb      8:16   1  7,5G  0 disk
 └─sdb1   8:17   1  7,5G  0 part
 
-student@lab-vm:~/lab7$ sudo blkid /dev/sdb1
+student@lab-vm:~/lab-fs$ sudo blkid /dev/sdb1
 /dev/sdb1: UUID="A1B2-C3D4" TYPE="vfat"
 
-student@lab-vm:~/lab7$ sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 ~/lab7/mnt
-student@lab-vm:~/lab7$ df -hT ~/lab7/mnt
+student@lab-vm:~/lab-fs$ sudo mount -o uid=$(id -u),gid=$(id -g) /dev/sdb1 mnt
+student@lab-vm:~/lab-fs$ df -hT ~/lab-fs/mnt
 Filesystem     Type  Size  Used Avail Use% Mounted on
-/dev/sdb1      vfat  7,5G  1,2G  6,3G  16% /home/student/lab7/mnt
+/dev/sdb1      vfat  7,5G  1,2G  6,3G  16% /home/student/lab-fs/mnt
 
-student@lab-vm:~/lab7$ cp src/passwd mnt/ && ls -l mnt/passwd
+student@lab-vm:~/lab-fs$ cp src/passwd mnt/ && ls -l mnt/passwd
 -rwxr-xr-x 1 student student 3020 вер 18 10:26 mnt/passwd
 
-student@lab-vm:~/lab7$ sudo umount ~/lab7/mnt
-student@lab-vm:~/lab7$ findmnt ~/lab7/mnt
-student@lab-vm:~/lab7$ echo $?
+student@lab-vm:~/lab-fs$ sudo umount ~/lab-fs/mnt
+student@lab-vm:~/lab-fs$ findmnt ~/lab-fs/mnt
+student@lab-vm:~/lab-fs$ echo $?
 1
 ```
 
@@ -280,14 +280,14 @@ student@lab-vm:~/lab7$ echo $?
 ### Крок 6. Простір і архівування
 
 ```bash
-student@lab-vm:~/lab7$ du -h --max-depth=1 ~/lab7 | sort -h
-4,0K	/home/student/lab7/bak
-4,0K	/home/student/lab7/mnt
-8,0K	/home/student/lab7/docs
-24K	/home/student/lab7/src
-44K	/home/student/lab7
+student@lab-vm:~/lab-fs$ du -h --max-depth=1 ~/lab-fs | sort -h
+4,0K	/home/student/lab-fs/bak
+4,0K	/home/student/lab-fs/mnt
+8,0K	/home/student/lab-fs/docs
+24K	/home/student/lab-fs/src
+44K	/home/student/lab-fs
 
-student@lab-vm:~/lab7$ tar -czvf bak/lab7-$(date +%F).tar.gz src docs
+student@lab-vm:~/lab-fs$ tar -czvf bak/lab-fs-$(date +%F).tar.gz src docs
 src/
 src/passwd
 src/services
@@ -295,10 +295,10 @@ docs/
 docs/hosts-hard
 docs/hosts-soft
 
-student@lab-vm:~/lab7$ ls -lh bak/
--rw-r--r-- 1 student student 5,1K вер 18 10:34 lab7-2026-09-18.tar.gz
+student@lab-vm:~/lab-fs$ ls -lh bak/
+-rw-r--r-- 1 student student 5,1K вер 18 10:34 lab-fs-2026-09-18.tar.gz
 
-student@lab-vm:~/lab7$ tar -tzvf bak/lab7-2026-09-18.tar.gz | head -3
+student@lab-vm:~/lab-fs$ tar -tzvf bak/lab-fs-2026-09-18.tar.gz | head -3
 drwxrwxr-x student/student   0 2026-09-18 10:12 src/
 -rw-r--r-- student/student 3020 2026-09-18 10:12 src/passwd
 ```
@@ -307,9 +307,9 @@ drwxrwxr-x student/student   0 2026-09-18 10:12 src/
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта.
+1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити в домашньому каталозі структуру `~/lab7` з підкаталогами `src`, `docs`, `bak`, `mnt`. Скопіювати в `src` три файли з каталогу, зазначеного у варіанті.
+2. Створити в домашньому каталозі структуру `~/lab-fs` з підкаталогами `src`, `docs`, `bak`, `mnt`. Скопіювати в `src` три файли з каталогу, зазначеного у варіанті.
 
 3. Вивести метадані одного з файлів командою `stat` і пояснити призначення полів Inode, Links, Access. Визначити реальний тип трьох файлів командою `file`.
 
@@ -319,7 +319,7 @@ drwxrwxr-x student/student   0 2026-09-18 10:12 src/
 
 6. Виконати операції копіювання, переміщення та перейменування згідно з варіантом. Показати, чим `cp -p` відрізняється від звичайного `cp`.
 
-7. Змонтувати носій, зазначений викладачем, у каталог `~/lab7/mnt` (для vfat і exFAT — з опціями `uid` і `gid`). Визначити тип файлової системи, UUID і обсяг вільного місця. Скопіювати на носій файл, після чого коректно відмонтувати й підтвердити це командою `findmnt`. Якщо носій уже змонтовано автоматично в `/media/<користувач>/`, спершу відмонтувати його.
+7. Змонтувати носій, зазначений викладачем, у каталог `~/lab-fs/mnt` (для vfat і exFAT — з опціями `uid` і `gid`). Визначити тип файлової системи, UUID і обсяг вільного місця. Скопіювати на носій файл, після чого коректно відмонтувати й підтвердити це командою `findmnt`. Якщо носій уже змонтовано автоматично в `/media/<користувач>/`, спершу відмонтувати його.
 
 8. Проаналізувати дисковий простір: знайти п'ять найбільших підкаталогів каталогу, зазначеного у варіанті. Пояснити різницю між `df -h` і `df -i`.
 
@@ -346,7 +346,7 @@ drwxrwxr-x student/student   0 2026-09-18 10:12 src/
 ## Варіанти індивідуальних завдань
 
 | № | Вихідний каталог | Критерій пошуку | Формат архіву | Додаткове завдання |
-|---|------------------|-----------------|---------------|--------------------|
+|---|--------------------------|-----------------|---------------|--------------------|
 | 1 | `/etc/ssh` | файли більші за 4 КБ | `tar.gz` | Пояснити, чому `find` бачить нові файли, а `locate` — ні |
 | 2 | `/etc/default` | змінені за останню добу | `tar.bz2` | Порівняти ступінь стиснення gzip і bzip2 на тих самих даних |
 | 3 | `/usr/share/doc/bash` | порожні файли | `zip` | Пояснити, у яких випадках потрібен формат zip |

@@ -19,7 +19,7 @@ preview: "Навігація, маски імен, копіювання, атр�
 
 **Тривалість:** 4 академічні години (2 заняття).
 
-**УВАГА. Робота містить команди видалення файлів і каталогів. Команда del не переміщує файли до кошика — вони знищуються одразу. Усі дії виконуються виключно всередині навчального каталогу LAB2 на робочому столі. Запускати del або rd поза цим каталогом, а надто з кореня диска, категорично заборонено.**
+**УВАГА. Робота містить команди видалення файлів і каталогів. Команда del не переміщує файли до кошика — вони знищуються одразу. Усі дії виконуються виключно всередині навчального каталогу LAB-CMD на робочому столі. Запускати del або rd поза цим каталогом, а надто з кореня диска, категорично заборонено.**
 
 ## Передумови
 
@@ -37,7 +37,7 @@ preview: "Навігація, маски імен, копіювання, атр�
 
 Шлях до файлу буває абсолютним і відносним. Абсолютний починається з літери диска і однозначно вказує на об’єкт незалежно від того, де ви зараз перебуваєте: C:\Users\Student\Desktop\report.txt. Відносний відлічується від поточного каталогу: Desktop\report.txt, ..\report.txt, .\report.txt. Два крапки означають батьківський каталог, одна — поточний.
 
-Якщо шлях містить пробіли, його беруть у подвійні лапки: dir "Program Files". Без лапок командний процесор сприйме пробіл як роздільник аргументів: команда dir Program Files шукатиме два різні об’єкти — Program і Files — і повідомить, що файл не знайдено.
+Якщо шлях містить пробіли, його беруть у подвійні лапки: `dir "Program Files"`. Без лапок командний процесор сприйме пробіл як роздільник аргументів: команда `dir Program Files` шукатиме два різні об’єкти — Program і Files — і повідомить, що файл не знайдено.
 
 Команда cd — виняток. Вона приймає лише один аргумент, тому весь рядок після cd вважає одним шляхом: cd Program Files спрацює і без лапок. Покладатися на цей виняток не варто: для будь-якої іншої команди пробіл без лапок розріже шлях. Найнебезпечніше це для del — команда del test folder спробує видалити два файли, test і folder, у поточному каталозі, а зовсім не каталог «test folder». Тому шляхи з пробілами беруть у лапки завжди.
 
@@ -149,7 +149,7 @@ rd /s folder                       :: разом із вмістом, із пі�
 rd /s /q folder                    :: разом із вмістом, без підтвердження
 ```
 
-Команда ren працює тільки в межах одного каталогу й не приймає шлях у другому аргументі: перейменувати з переміщенням можна лише командою move. Масове перейменування ren *.txt *.bak змінює розширення всім файлам поточного каталогу — команда не питає підтвердження і не має ключа для перевірки, тому перед нею теж варто виконати dir з тією самою маскою.
+Команда ren працює тільки в межах одного каталогу й не приймає шлях у другому аргументі: перейменувати з переміщенням можна лише командою move. Масове перейменування `ren *.txt *.bak` змінює розширення всім файлам поточного каталогу — команда не питає підтвердження і не має ключа для перевірки, тому перед нею теж варто виконати dir з тією самою маскою.
 
 ### 7 Атрибути файлів
 
@@ -224,10 +224,10 @@ findstr /r "^[0-9]" log.txt  :: регулярний вираз: рядки, щ�
 
 ```
 C:\Users\Student> cd %USERPROFILE%\Desktop
-C:\Users\Student\Desktop> md LAB2
-C:\Users\Student\Desktop> cd LAB2
-C:\...\LAB2> md src docs bak "test folder"
-C:\...\LAB2> dir /a:d /b
+C:\Users\Student\Desktop> md LAB-CMD
+C:\Users\Student\Desktop> cd LAB-CMD
+C:\...\LAB-CMD> md src docs bak "test folder"
+C:\...\LAB-CMD> dir /a:d /b
 bak
 docs
 src
@@ -235,27 +235,27 @@ test folder
 ```
 
 ```
-C:\...\LAB2> cd test folder
-C:\...\LAB2\test folder> cd ..
+C:\...\LAB-CMD> cd test folder
+C:\...\LAB-CMD\test folder> cd ..
 ```
 
 ```
-C:\...\LAB2> cd "test folder"
-C:\...\LAB2\test folder> cd ..
-C:\...\LAB2> pushd %SystemRoot%\Media
+C:\...\LAB-CMD> cd "test folder"
+C:\...\LAB-CMD\test folder> cd ..
+C:\...\LAB-CMD> pushd %SystemRoot%\Media
 C:\Windows\Media> dir /b *.wav | find /c ".wav"
 70
 C:\Windows\Media> popd
-C:\...\LAB2>
+C:\...\LAB-CMD>
 ```
 
 Команда cd спрацювала і з лапками, і без них: вона приймає лише один аргумент і вважає шляхом весь рядок. Інші команди так не роблять — порівняйте:
 
 ```
-C:\...\LAB2> dir /b test folder
+C:\...\LAB-CMD> dir /b test folder
 File Not Found
-C:\...\LAB2> dir /b "test folder"
-C:\...\LAB2>
+C:\...\LAB-CMD> dir /b "test folder"
+C:\...\LAB-CMD>
 ```
 
 Без лапок dir шукала два окремі об’єкти, test і folder, і не знайшла жодного. З лапками команда відпрацювала: каталог «test folder» поки порожній, тому вивід порожній.
@@ -263,20 +263,20 @@ C:\...\LAB2>
 ### Крок 2. Наповнення та маски
 
 ```
-C:\...\LAB2> xcopy /s /e /i %SystemRoot%\Media src
+C:\...\LAB-CMD> xcopy /s /e /i %SystemRoot%\Media src
 ...
 70 File(s) copied
 ```
 
 ```
-C:\...\LAB2> dir src /s /b | find /c ":"
+C:\...\LAB-CMD> dir src /s /b | find /c ":"
 78
-C:\...\LAB2> dir src\*.wav /o:-s /b
+C:\...\LAB-CMD> dir src\*.wav /o:-s /b
 Windows Logon.wav
 Windows Shutdown.wav
 Windows Startup.wav
 ...
-C:\...\LAB2> dir src\??.wav /b
+C:\...\LAB-CMD> dir src\??.wav /b
 File Not Found
 ```
 
@@ -287,39 +287,39 @@ xcopy повідомила про 70 файлів, а dir нарахувала 7
 ### Крок 3. Три способи копіювання
 
 ```
-C:\...\LAB2> md copy1 copy2 copy3
+C:\...\LAB-CMD> md copy1 copy2 copy3
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:05,31
-C:\...\LAB2> copy src\*.* copy1\ > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> copy src\*.* copy1\ > nul
+C:\...\LAB-CMD> echo %time%
 14:22:06,08
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:11,44
-C:\...\LAB2> xcopy /s /e /q src copy2\ > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> xcopy /s /e /q src copy2\ > nul
+C:\...\LAB-CMD> echo %time%
 14:22:12,97
 ```
 
 ```
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> echo %time%
 14:22:20,12
-C:\...\LAB2> robocopy src copy3 /e /mt:8 /njh /njs /nfl /ndl > nul
-C:\...\LAB2> echo %time%
+C:\...\LAB-CMD> robocopy src copy3 /e /mt:8 /njh /njs /nfl /ndl > nul
+C:\...\LAB-CMD> echo %time%
 14:22:20,79
 ```
 
 ```
-C:\...\LAB2> dir copy1 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy1 /s /b | find /c ":"
 70
-C:\...\LAB2> dir copy2 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy2 /s /b | find /c ":"
 78
-C:\...\LAB2> dir copy3 /s /b | find /c ":"
+C:\...\LAB-CMD> dir copy3 /s /b | find /c ":"
 78
 ```
 
@@ -328,7 +328,7 @@ C:\...\LAB2> dir copy3 /s /b | find /c ":"
 ### Крок 4. Перейменування, атрибути, видалення
 
 ```
-C:\...\LAB2> cd copy1
+C:\...\LAB-CMD> cd copy1
 C:\...\copy1> ren *.wav *.bak
 C:\...\copy1> dir /b | find /c ".bak"
 70
@@ -337,7 +337,7 @@ C:\...\copy1> dir /b | find /c ".bak"
 ```
 C:\...\copy1> attrib +r "Windows Ringin.bak"
 C:\...\copy1> attrib "Windows Ringin.bak"
-A  R     C:\Users\Student\Desktop\LAB2\copy1\Windows Ringin.bak
+A  R     C:\Users\Student\Desktop\LAB-CMD\copy1\Windows Ringin.bak
 ```
 
 ```
@@ -349,8 +349,8 @@ Access is denied.
 ```
 C:\...\copy1> del /f "Windows Ringin.bak"
 C:\...\copy1> cd ..
-C:\...\LAB2> rd /s /q copy1
-C:\...\LAB2> dir /a:d /b
+C:\...\LAB-CMD> rd /s /q copy1
+C:\...\LAB-CMD> dir /a:d /b
 bak
 copy2
 copy3
@@ -364,28 +364,28 @@ test folder
 ### Крок 5. Перенаправлення, конвеєр, пошук
 
 ```
-C:\...\LAB2> dir src /s /b > docs\listing.txt
-C:\...\LAB2> find /c ".wav" docs\listing.txt
+C:\...\LAB-CMD> dir src /s /b > docs\listing.txt
+C:\...\LAB-CMD> find /c ".wav" docs\listing.txt
 ---------- DOCS\LISTING.TXT: 70
 ```
 
 ```
-C:\...\LAB2> findstr /i /n "alarm" docs\listing.txt
-3:C:\Users\Student\Desktop\LAB2\src\Alarm01.wav
-4:C:\Users\Student\Desktop\LAB2\src\Alarm02.wav
+C:\...\LAB-CMD> findstr /i /n "alarm" docs\listing.txt
+3:C:\Users\Student\Desktop\LAB-CMD\src\Alarm01.wav
+4:C:\Users\Student\Desktop\LAB-CMD\src\Alarm02.wav
 ...
 ```
 
 ```
-C:\...\LAB2> echo Звіт сформовано >> docs\listing.txt
-C:\...\LAB2> dir nosuchfile.txt 2> docs\errors.txt
-C:\...\LAB2> type docs\errors.txt
+C:\...\LAB-CMD> echo Звіт сформовано >> docs\listing.txt
+C:\...\LAB-CMD> dir nosuchfile.txt 2> docs\errors.txt
+C:\...\LAB-CMD> type docs\errors.txt
 File Not Found
 ```
 
 ```
-C:\...\LAB2> type nul > docs\empty.txt
-C:\...\LAB2> dir docs /b
+C:\...\LAB-CMD> type nul > docs\empty.txt
+C:\...\LAB-CMD> dir docs /b
 empty.txt
 errors.txt
 listing.txt
@@ -394,7 +394,7 @@ listing.txt
 ### Крок 6. Те саме в PowerShell
 
 ```
-PS C:\...\LAB2> Get-ChildItem src -Recurse -File |
+PS C:\...\LAB-CMD> Get-ChildItem src -Recurse -File |
 >>     Measure-Object -Property Length -Sum
 ```
 
@@ -404,7 +404,7 @@ Sum      : 12648174
 ```
 
 ```
-PS C:\...\LAB2> Get-ChildItem src -Recurse -File |
+PS C:\...\LAB-CMD> Get-ChildItem src -Recurse -File |
 >>     Sort-Object Length -Descending |
 >>     Select-Object -First 3 Name, Length
 ```
@@ -421,9 +421,9 @@ Windows Startup.wav        497908
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта.
+1. Отримати у викладача номер індивідуального варіанта.
 
-2. Створити на робочому столі навчальний каталог LAB2 і всередині нього підкаталоги src, docs, bak, а також один каталог, ім’я якого містить пробіл. Перевірити, як поводяться з цим ім’ям без лапок команди cd і dir, зафіксувати результат і пояснити різницю.
+2. Створити на робочому столі навчальний каталог LAB-CMD і всередині нього підкаталоги src, docs, bak, а також один каталог, ім’я якого містить пробіл. Перевірити, як поводяться з цим ім’ям без лапок команди cd і dir, зафіксувати результат і пояснити різницю.
 
 3. Скопіювати в каталог src вміст вихідного каталогу, зазначеного у варіанті. Підрахувати командою dir із конвеєром, скільки об’єктів потрапило до src.
 
@@ -466,29 +466,29 @@ Windows Startup.wav        497908
 ## Варіанти індивідуальних завдань
 
 | № | Вихідний каталог | Маска | Атрибут | Додаткове завдання |
-|---|---|---|---|---|
-| 1 | `%SystemRoot%\Media` | *.wav → *.bak | `+r` | Пояснити, чому copy не скопіювала підкаталоги, і назвати ключ xcopy, який додає порожні каталоги. |
-| 2 | `%SystemRoot%\Cursors` | *.cur → *.old | `+h` | Знайти три найбільші файли дерева двома способами: ключами dir і конвеєром PowerShell. |
-| 3 | `%SystemRoot%\Web\Wallpaper` | *.jpg → *.img | `+r` | Показати, що robocopy з ключем /l нічого не змінює, і пояснити, навіщо потрібен такий режим. |
-| 4 | `%SystemRoot%\Media` | *.wav → *.snd | `+h` | Створити порожній файл трьома різними способами й порівняти їх. |
-| 5 | `%SystemRoot%\System32\drivers\etc` | *.* → *.bak | `+r` | Пояснити різницю між dir /a:h і dir /a та навести приклад, коли вони дають різний результат. |
-| 6 | `%SystemRoot%\Cursors` | *.ani → *.tmp | `+s` | Знайти всі файли, у назві яких рівно вісім символів, і записати використану маску. |
-| 7 | `%SystemRoot%\Media` | Alarm*.wav → Alarm*.old | `+r` | Об’єднати три текстові файли в один командою copy і перевірити результат. |
-| 8 | `%SystemRoot%\Web` | *.png → *.pic | `+h` | Порівняти вивід find /c і findstr /c: на одному файлі; пояснити розбіжність, якщо вона є. |
-| 9 | `%SystemRoot%\Media` | Windows*.wav → Windows*.bak | `+r` | Виміряти, скільки часу займає dir /s по каталогу C:\Windows, і пояснити, чому саме стільки. |
-| 10 | `%SystemRoot%\Cursors` | *.cur → *.bak | `+r` | Показати роботу пари pushd/popd з трьома вкладеними переходами. |
-| 11 | `%SystemRoot%\Media` | *.wav → *.wv | `+s` | Пояснити, чому ren не приймає шлях у другому аргументі, і навести команду, яка розв’язує цю задачу. |
-| 12 | `%SystemRoot%\Web\Wallpaper` | *.jpg → *.bak | `+h` | Знайти у переліку файлів усі рядки, що НЕ містять заданого слова, і назвати використаний ключ. |
-| 13 | `%SystemRoot%\System32\drivers\etc` | hosts* → hosts*.bak | `+r` | Пояснити, що станеться при виконанні del *.* у каталозі з підкаталогами, і чому. |
-| 14 | `%SystemRoot%\Media` | *.wav → *.arc | `+r` | Порівняти розмір каталогу, отриманий через dir і через PowerShell; пояснити, який спосіб точніший. |
-| 15 | `%SystemRoot%\Cursors` | *.cur → *.sav | `+h` | Створити файл командою copy con і пояснити, як завершується введення. |
-| 16 | `%SystemRoot%\Media` | *.wav → *.aud | `+r` | Записати команду, яка за один прохід перенаправить звичайний вивід в один файл, а помилки — в інший. |
-| 17 | `%SystemRoot%\Web` | *.png → *.bak | `+s` | Дослідити ключ /o команди dir: навести приклади для всіх п’яти варіантів сортування. |
-| 18 | `%SystemRoot%\Media` | Ring*.wav → Ring*.tmp | `+h` | Пояснити, чому маска data?.txt не збігається з data10.txt, і підібрати маску, яка збігається. |
-| 19 | `%SystemRoot%\Cursors` | *.* → *.bak | `+r` | Показати на власному прикладі, чому перед del із маскою слід виконати dir із тією самою маскою. |
-| 20 | `%SystemRoot%\Media` | *.wav → *.mus | `+s` | Побудувати конвеєр, який підрахує, скільки файлів дерева містять у назві задане слово. |
+|---|------------------------------|----------------|---------|------------------------------------------|
+| 1 | `%SystemRoot%\Media` | `*.wav → *.bak` | `+r` | Пояснити, чому copy не скопіювала підкаталоги, і назвати ключ xcopy, який додає порожні каталоги. |
+| 2 | `%SystemRoot%\Cursors` | `*.cur → *.old` | `+h` | Знайти три найбільші файли дерева двома способами: ключами dir і конвеєром PowerShell. |
+| 3 | `%SystemRoot%\Web\Wallpaper` | `*.jpg → *.img` | `+r` | Показати, що robocopy з ключем /l нічого не змінює, і пояснити, навіщо потрібен такий режим. |
+| 4 | `%SystemRoot%\Media` | `*.wav → *.snd` | `+h` | Створити порожній файл трьома різними способами й порівняти їх. |
+| 5 | `%SystemRoot%\System32\drivers\etc` | `*.* → *.bak` | `+r` | Пояснити різницю між dir /a:h і dir /a та навести приклад, коли вони дають різний результат. |
+| 6 | `%SystemRoot%\Cursors` | `*.ani → *.tmp` | `+s` | Знайти всі файли, у назві яких рівно вісім символів, і записати використану маску. |
+| 7 | `%SystemRoot%\Media` | `Alarm*.wav → Alarm*.old` | `+r` | Об’єднати три текстові файли в один командою copy і перевірити результат. |
+| 8 | `%SystemRoot%\Web` | `*.png → *.pic` | `+h` | Порівняти вивід find /c і findstr /c: на одному файлі; пояснити розбіжність, якщо вона є. |
+| 9 | `%SystemRoot%\Media` | `Windows*.wav → Windows*.bak` | `+r` | Виміряти, скільки часу займає dir /s по каталогу C:\Windows, і пояснити, чому саме стільки. |
+| 10 | `%SystemRoot%\Cursors` | `*.cur → *.bak` | `+r` | Показати роботу пари pushd/popd з трьома вкладеними переходами. |
+| 11 | `%SystemRoot%\Media` | `*.wav → *.wv` | `+s` | Пояснити, чому ren не приймає шлях у другому аргументі, і навести команду, яка розв’язує цю задачу. |
+| 12 | `%SystemRoot%\Web\Wallpaper` | `*.jpg → *.bak` | `+h` | Знайти у переліку файлів усі рядки, що НЕ містять заданого слова, і назвати використаний ключ. |
+| 13 | `%SystemRoot%\System32\drivers\etc` | `hosts* → hosts*.bak` | `+r` | Пояснити, що станеться при виконанні `del *.*` у каталозі з підкаталогами, і чому. |
+| 14 | `%SystemRoot%\Media` | `*.wav → *.arc` | `+r` | Порівняти розмір каталогу, отриманий через dir і через PowerShell; пояснити, який спосіб точніший. |
+| 15 | `%SystemRoot%\Cursors` | `*.cur → *.sav` | `+h` | Створити файл командою copy con і пояснити, як завершується введення. |
+| 16 | `%SystemRoot%\Media` | `*.wav → *.aud` | `+r` | Записати команду, яка за один прохід перенаправить звичайний вивід в один файл, а помилки — в інший. |
+| 17 | `%SystemRoot%\Web` | `*.png → *.bak` | `+s` | Дослідити ключ /o команди dir: навести приклади для всіх п’яти варіантів сортування. |
+| 18 | `%SystemRoot%\Media` | `Ring*.wav → Ring*.tmp` | `+h` | Пояснити, чому маска data?.txt не збігається з data10.txt, і підібрати маску, яка збігається. |
+| 19 | `%SystemRoot%\Cursors` | `*.* → *.bak` | `+r` | Показати на власному прикладі, чому перед del із маскою слід виконати dir із тією самою маскою. |
+| 20 | `%SystemRoot%\Media` | `*.wav → *.mus` | `+s` | Побудувати конвеєр, який підрахує, скільки файлів дерева містять у назві задане слово. |
 
-У колонці «Маска» зазначено, які файли й на яке розширення перейменовуються в пункті 6 порядку виконання. Якщо зазначеного вихідного каталогу на вашій машині немає або він містить менше ніж тридцять файлів, оберіть будь-який інший каталог із достатньою кількістю файлів і зазначте це у звіті.
+У колонці «Маска» зазначено, які файли й на яке розширення перейменовуються в пункті 6 виконання роботи (перейменування за маскою). Якщо зазначеного вихідного каталогу на вашій машині немає або він містить менше ніж тридцять файлів, оберіть будь-який інший каталог із достатньою кількістю файлів і зазначте це у звіті.
 
 ## Контрольні запитання
 
@@ -522,7 +522,7 @@ Windows Startup.wav        497908
 
 4. Чому команда del не видаляє файл з атрибутом R і як це обійти?
 
-5. Що зробить команда ren *.txt *.bak і в якому саме каталозі? Чи торкнеться вона підкаталогів?
+5. Що зробить команда `ren *.txt *.bak` і в якому саме каталозі? Чи торкнеться вона підкаталогів?
 
 6. Запишіть команду, яка запише повідомлення про помилки в один файл, а звичайний вивід — в інший.
 

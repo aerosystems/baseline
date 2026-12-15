@@ -142,20 +142,20 @@ UEFI, мережа NAT.
 
 ```bash
 # Той самий результат командою (VirtualBox)
-VBoxManage createvm --name "lab11-ubuntu" --ostype Ubuntu_64 --register
-VBoxManage modifyvm "lab11-ubuntu" --memory 4096 --cpus 2 --firmware efi
-VBoxManage createmedium disk --filename "lab11-ubuntu.vdi" --size 25600
-VBoxManage storagectl "lab11-ubuntu" --name "SATA" --add sata
-VBoxManage storageattach "lab11-ubuntu" --storagectl "SATA" --port 0 \
-  --device 0 --type hdd --medium "lab11-ubuntu.vdi"
-VBoxManage storageattach "lab11-ubuntu" --storagectl "SATA" --port 1 \
+VBoxManage createvm --name "lab-ubuntu" --ostype Ubuntu_64 --register
+VBoxManage modifyvm "lab-ubuntu" --memory 4096 --cpus 2 --firmware efi
+VBoxManage createmedium disk --filename "lab-ubuntu.vdi" --size 25600
+VBoxManage storagectl "lab-ubuntu" --name "SATA" --add sata
+VBoxManage storageattach "lab-ubuntu" --storagectl "SATA" --port 0 \
+  --device 0 --type hdd --medium "lab-ubuntu.vdi"
+VBoxManage storageattach "lab-ubuntu" --storagectl "SATA" --port 1 \
   --device 0 --type dvddrive --medium ubuntu-24.04-desktop-amd64.iso
 ```
 
 Перевірка створеної машини:
 
 ```bash
-VBoxManage showvminfo "lab11-ubuntu" | grep -E "Memory size|Firmware|Number of CPUs"
+VBoxManage showvminfo "lab-ubuntu" | grep -E "Memory size|Firmware|Number of CPUs"
 ```
 
 Вивід:
@@ -246,7 +246,7 @@ systemd-analyze
 
 ## Порядок виконання роботи
 
-1. Отримати в викладача номер індивідуального варіанта.
+1. Отримати у викладача номер індивідуального варіанта.
 2. Створити віртуальну машину з параметрами свого варіанта.
 3. Під'єднати інсталяційний образ і завантажитися з нього у вказаному режимі
    (UEFI або Legacy).
@@ -254,7 +254,7 @@ systemd-analyze
 5. Встановити систему, створити користувача з іменем за варіантом.
 6. Від'єднати образ і перезавантажитися в установлену систему.
 7. Виконати первинне налаштування: оновлення, часовий пояс, перевірка мережі.
-8. Виконати підсумкову перевірку (крок 5) і зберегти знімки екрана.
+8. Виконати підсумкову перевірку системи — версія системи та ядра (`cat /etc/os-release`, `uname -r`), вільне місце на розділах (`df -h`), активна підкачка (`swapon --show`), час завантаження (`systemd-analyze`) — і зберегти знімки екрана.
 9. Створити знімок стану віртуальної машини з назвою `after-install`.
 10. Оформити звіт і зробити висновок.
 

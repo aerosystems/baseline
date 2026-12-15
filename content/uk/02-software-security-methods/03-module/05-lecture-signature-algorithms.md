@@ -3,6 +3,23 @@ title: "Алгоритми електронного цифрового підп�
 type: lecture
 order: 5
 preview: "DSA, ECDSA, RSA-підпис, український стандарт ДСТУ 4145."
+goal: "Вивчити основні алгоритми електронного цифрового підпису — RSA-підпис, DSA, ECDSA і національний стандарт ДСТУ 4145 — та порівняти їх характеристики."
+plan:
+  - "Огляд алгоритмів електронного цифрового підпису. Підпис на основі RSA"
+  - "Алгоритм цифрового підпису DSA"
+  - "Цифровий підпис на еліптичних кривих ECDSA"
+  - "Національний стандарт ДСТУ 4145 і порівняльна характеристика алгоритмів ЕЦП"
+planSections:
+  - 2
+  - 1
+  - 1
+  - 2
+selfCheck:
+  - "Чим схема RSA-PSS відрізняється від підпису за PKCS#1 v1.5?"
+  - "Які параметри використовує алгоритм DSA і з яких величин складається підпис?"
+  - "Чому повторне використання числа k у DSA та ECDSA розкриває приватний ключ?"
+  - "Чому ключі на еліптичних кривих значно коротші за ключі RSA того самого рівня стійкості?"
+  - "Яке значення в Україні має кваліфікований електронний підпис і на якому стандарті він ґрунтується?"
 ---
 
 ## Огляд алгоритмів ЕЦП
@@ -35,7 +52,7 @@ preview: "DSA, ECDSA, RSA-підпис, український стандарт 
 
 ### Базова схема
 
-Ми вже розглядали RSA-підпис на минулій лекції:
+RSA-підпис уже розглянуто в темі «Електронний цифровий підпис. Однонаправлені хеш-функції»:
 
 ```
 Підписання:   S = H(M)^d mod n
@@ -72,7 +89,8 @@ preview: "DSA, ECDSA, RSA-підпис, український стандарт 
 #include <vector>
 #include <string>
 
-std::vector<unsigned char> signPss(EVP_PKEY* privateKey, const std::string& message) {
+std::vector<unsigned char> signPss(EVP_PKEY* privateKey,
+                                   const std::string& message) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     EVP_PKEY_CTX* pkeyCtx = nullptr;
 
@@ -82,11 +100,13 @@ std::vector<unsigned char> signPss(EVP_PKEY* privateKey, const std::string& mess
 
     size_t length = 0;
     EVP_DigestSign(ctx, nullptr, &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
 
     std::vector<unsigned char> signature(length);
     EVP_DigestSign(ctx, signature.data(), &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
     signature.resize(length);
 
     EVP_MD_CTX_free(ctx);
@@ -103,8 +123,8 @@ bool verifyPss(EVP_PKEY* publicKey, const std::string& message,
     EVP_PKEY_CTX_set_rsa_pss_saltlen(pkeyCtx, RSA_PSS_SALTLEN_DIGEST);
 
     bool ok = EVP_DigestVerify(ctx, signature.data(), signature.size(),
-                               reinterpret_cast<const unsigned char*>(message.data()),
-                               message.size()) == 1;
+            reinterpret_cast<const unsigned char*>(message.data()),
+            message.size()) == 1;
     EVP_MD_CTX_free(ctx);
     return ok;
 }
@@ -304,17 +324,20 @@ EVP_PKEY* generateEcKey() {
     return EVP_EC_gen("P-256");        // крива SECP256R1
 }
 
-std::vector<unsigned char> signEcdsa(EVP_PKEY* privateKey, const std::string& message) {
+std::vector<unsigned char> signEcdsa(EVP_PKEY* privateKey,
+                                     const std::string& message) {
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     EVP_DigestSignInit(ctx, nullptr, EVP_sha256(), nullptr, privateKey);
 
     size_t length = 0;
     EVP_DigestSign(ctx, nullptr, &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
 
     std::vector<unsigned char> signature(length);
     EVP_DigestSign(ctx, signature.data(), &length,
-                   reinterpret_cast<const unsigned char*>(message.data()), message.size());
+                   reinterpret_cast<const unsigned char*>(message.data()),
+                   message.size());
     signature.resize(length);
 
     EVP_MD_CTX_free(ctx);
@@ -327,8 +350,8 @@ bool verifyEcdsa(EVP_PKEY* publicKey, const std::string& message,
     EVP_DigestVerifyInit(ctx, nullptr, EVP_sha256(), nullptr, publicKey);
 
     bool ok = EVP_DigestVerify(ctx, signature.data(), signature.size(),
-                               reinterpret_cast<const unsigned char*>(message.data()),
-                               message.size()) == 1;
+            reinterpret_cast<const unsigned char*>(message.data()),
+            message.size()) == 1;
     EVP_MD_CTX_free(ctx);
     return ok;
 }
@@ -451,10 +474,20 @@ bool verifyEcdsa(EVP_PKEY* publicKey, const std::string& message,
 ├──────────┼──────────┼────────────┼─────────────┼────────────────────┤
 │ Ed25519  │ Еліпт.кр.│ 256        │ 512         │ Дуже швидка        │
 ├──────────┼──────────┼────────────┼─────────────┼────────────────────┤
-│ ДСТУ4145 │ Еліпт.кр.│ 256-431    │ 512-862     │ Середня            │
+│ ДСТУ4145 │ Еліпт.кр.│ 163-431    │ 326-862     │ Середня            │
 │          │ GF(2^m)  │            │             │                    │
 └──────────┴──────────┴────────────┴─────────────┴────────────────────┘
 ```
+
+## Завдання для самостійної роботи
+
+Виконайте завдання і запишіть використані команди, отримані результати та висновки.
+
+1. Згенеруйте засобами OpenSSL ключ RSA-3072 (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out rsa.pem`) і ключ на кривій P-256 (`openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ec.pem`). Порівняйте розміри файлів відкритих ключів, отриманих командою `openssl pkey -in <файл> -pubout`, і розміри підписів одного й того самого файла.
+2. Підпишіть один і той самий файл двічі ключем ECDSA (`openssl dgst -sha256 -sign ec.pem -out s1.sig file.txt`, потім у `s2.sig`) і двічі ключем RSA з доповненням PKCS#1 v1.5. Порівняйте підписи командою `cmp` (Linux) або `fc /b` (Windows) і поясніть, чому підписи ECDSA різні, а підписи RSA однакові.
+3. Виконайте вручну навчальний приклад DSA з параметрами p = 23, q = 11, g = 4, закритим ключем x = 3, хешем h = 4 і k = 7: обчисліть відкритий ключ y, підпис (r, s) і перевірте його за формулами перевірки.
+4. Перегляньте сертифікат будь-якого вебсайту в браузері або командою `openssl s_client -connect example.com:443 </dev/null | openssl x509 -noout -text`; запишіть алгоритм підпису сертифіката, тип і довжину відкритого ключа, видавця і строк дії.
+5. Складіть таблицю порівняння RSA-PSS, DSA, ECDSA і ДСТУ 4145 за ознаками: математична задача, типова довжина ключа, довжина підпису, потреба у випадковому числі під час підписання.
 
 ## Практичні завдання
 
@@ -860,9 +893,9 @@ openssl pkey -in ed25519.pem -pubout 2>/dev/null | wc -c
 
 **6.** Над яким полем будується український стандарт ДСТУ 4145?
 
-- над бінарним полем GF(2^m)
+- над бінарним полем GF(2ᵐ)
 - над простим полем GF(p), як у NIST
-- над кільцем лишків Z_n
+- над кільцем лишків Zₙ
 - над полем дійсних чисел
 
 **7.** Яку хеш-функцію передбачає ДСТУ 4145?

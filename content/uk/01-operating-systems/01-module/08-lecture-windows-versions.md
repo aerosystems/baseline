@@ -3,11 +3,32 @@ title: "Порівняльний аналіз версій ОС Windows"
 type: lecture
 order: 8
 preview: "Windows 10, 11, Server. Редакції та їх відмінності."
+goal: "Ознайомитися з версіями та редакціями ОС Windows і навчитися порівнювати їх для обґрунтованого вибору."
+plan:
+  - "Редакції Windows та їх призначення"
+  - "Порівняльна характеристика Windows 10 і Windows 11"
+  - "Серверні версії Windows"
+  - "Життєвий цикл підтримки та режими встановлення Windows"
+  - "Порівняльний аналіз і вибір версії Windows"
+planSections:
+  - 2
+  - 1
+  - 1
+  - 2
+  - 2
+selfCheck:
+  - "Чим відрізняються домашня, професійна, корпоративна та серверна редакції Windows?"
+  - "Які апаратні вимоги Windows 11 найчастіше заважають оновленню старих комп'ютерів?"
+  - "Чим Windows Server відрізняється від настільної Windows?"
+  - "Які переваги та обмеження має варіант встановлення Server Core?"
+  - "Що означає завершення підтримки версії Windows для її користувачів?"
+  - "Якими критеріями слід керуватися під час вибору версії та редакції Windows?"
 ---
 
 ## Чому так багато версій Windows?
 
 Microsoft випускає різні редакції Windows для різних категорій користувачів:
+
 - **Домашні** — базові функції для звичайного використання
 - **Професійні** — розширені функції для бізнесу
 - **Корпоративні** — централізоване керування великими організаціями
@@ -54,6 +75,8 @@ Microsoft випускає різні редакції Windows для різни
 
 ### Порівняння Home vs Pro
 
+Таблиця 1 — Порівняння редакцій Windows Home і Pro
+
 | Функція | Home | Pro |
 |---------|------|-----|
 | **Максимум RAM** | 128 ГБ | 2 ТБ |
@@ -64,9 +87,11 @@ Microsoft випускає різні редакції Windows для різни
 | **Domain Join** | ❌ | ✅ |
 | **Windows Sandbox** | ❌ | ✅ |
 | **Assigned Access (Kiosk)** | ❌ | ✅ |
-| **Ціна** | ~$140 | ~$200 |
+| **Ціна** | ≈$140 | ≈$200 |
 
 ### Порівняння Pro vs Enterprise
+
+Таблиця 2 — Порівняння редакцій Windows Pro і Enterprise
 
 | Функція | Pro | Enterprise |
 |---------|-----|------------|
@@ -116,6 +141,8 @@ Microsoft випускає різні редакції Windows для різни
 
 ### Нові функції Windows 11
 
+Таблиця 3 — Нові функції Windows 11
+
 | Функція | Опис |
 |---------|------|
 | **Snap Layouts** | Швидке розташування вікон (Win+Z) |
@@ -133,13 +160,15 @@ Microsoft випускає різні редакції Windows для різни
 Get-Tpm
 
 # Версія TPM (перше число має бути 2.0)
-(Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" -ClassName Win32_Tpm).SpecVersion
+(Get-CimInstance -Namespace "root\cimv2\security\microsofttpm" `
+    -ClassName Win32_Tpm).SpecVersion
 
 # Перевірити Secure Boot
 Confirm-SecureBootUEFI
 
 # Детальна інформація про систему
-Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleMemorySize
+Get-ComputerInfo |
+    Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleMemorySize
 ```
 
 ## Windows Server
@@ -181,6 +210,8 @@ Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleM
 
 ### Windows Server vs Desktop
 
+Таблиця 4 — Порівняння Windows Server і настільної Windows
+
 | Характеристика | Desktop (Win 11) | Server 2022 |
 |----------------|------------------|-------------|
 | **Основне призначення** | Робоча станція | Обслуговування мережі |
@@ -202,9 +233,9 @@ Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleM
 │   │                     │        │ ┌─────────────────┐ │       │
 │   │   C:\> _            │        │ │ Server Manager  │ │       │
 │   │                     │        │ │                 │ │       │
-│   │   PowerShell/CMD    │        │ │  ┌───┐ ┌───┐   │  │       │
-│   │   тільки            │        │ │  │ 1 │ │ 2 │   │  │       │
-│   │                     │        │ │  └───┘ └───┘   │  │       │
+│   │   PowerShell/CMD    │        │ │  ┌───┐ ┌───┐    │ │       │
+│   │   тільки            │        │ │  │ 1 │ │ 2 │    │ │       │
+│   │                     │        │ │  └───┘ └───┘    │ │       │
 │   │                     │        │ └─────────────────┘ │       │
 │   └─────────────────────┘        └─────────────────────┘       │
 │                                                                │
@@ -222,7 +253,8 @@ Get-ComputerInfo | Select-Object BiosFirmwareType, CsProcessors, OsTotalVisibleM
 
 ```powershell
 # Перевірити, чи це Server Core
-(Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").InstallationType
+(Get-ItemProperty `
+    "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").InstallationType
 # Server Core   або   Server
 ```
 
@@ -273,6 +305,8 @@ Microsoft запропонувала річне продовження — до 
 
 ### Канали оновлень Windows
 
+Таблиця 5 — Канали оновлень Windows
+
 | Канал | Опис | Для кого |
 |-------|------|----------|
 | **General Availability** | Нова версія Windows 11 раз на рік (восени); виправлення безпеки — щомісяця | Більшість |
@@ -322,7 +356,8 @@ Microsoft запропонувала річне продовження — до 
 
 ```powershell
 # Повна інформація про ОС
-Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsHardwareAbstractionLayer
+Get-ComputerInfo |
+    Select-Object WindowsProductName, WindowsVersion, OsHardwareAbstractionLayer
 
 # Редакція Windows
 (Get-CimInstance Win32_OperatingSystem).Caption
@@ -331,10 +366,12 @@ Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsHardwareA
 [System.Environment]::OSVersion.Version
 
 # Ліцензія
-Get-CimInstance -ClassName SoftwareLicensingProduct | Where-Object {$_.PartialProductKey} | Select-Object Name, LicenseStatus
+Get-CimInstance -ClassName SoftwareLicensingProduct |
+    Where-Object {$_.PartialProductKey} | Select-Object Name, LicenseStatus
 
 # Функції Windows
-Get-WindowsOptionalFeature -Online | Where-Object {$_.State -eq "Enabled"} | Select-Object FeatureName
+Get-WindowsOptionalFeature -Online | Where-Object {$_.State -eq "Enabled"} |
+    Select-Object FeatureName
 
 # Чи це Server?
 (Get-CimInstance Win32_OperatingSystem).ProductType
@@ -376,6 +413,16 @@ Get-WindowsOptionalFeature -Online | Where-Object {$_.State -eq "Enabled"} | Sel
 │        • Shielded VMs                                          │
 └────────────────────────────────────────────────────────────────┘
 ```
+
+## Завдання для самостійної роботи
+
+Виконайте завдання у Windows та оформіть результати у вигляді таблиць і письмових обґрунтувань.
+
+1. Визначте редакцію, версію та номер збірки своєї Windows (`winver`) і з'ясуйте на сайті Microsoft дату завершення підтримки цієї версії.
+2. Перевірте відповідність комп'ютера вимогам Windows 11: версію TPM (`tpm.msc`), режим BIOS і стан безпечного завантаження (`msinfo32`), модель процесора. Зробіть висновок про можливість оновлення.
+3. Складіть таблицю порівняння редакцій Home, Pro та Enterprise за п'ятьма функціями, які, на вашу думку, найважливіші для навчального закладу.
+4. Відкрийте «Параметри → Windows Update → Журнал оновлень» і визначте дату останнього накопичувального оновлення безпеки; перевірте, чи збігається вона з графіком Patch Tuesday.
+5. Обґрунтуйте письмово, яку версію та редакцію Windows ви порекомендували б для домашнього ноутбука, для бухгалтерії малого підприємства та для файлового сервера.
 
 ## Практичне завдання
 

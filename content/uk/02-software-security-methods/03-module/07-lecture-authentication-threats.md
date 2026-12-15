@@ -3,6 +3,24 @@ title: "Ідентифікація та аутентифікація. Загро
 type: lecture
 order: 7
 preview: "Методи аутентифікації, MFA, найпоширеніші загрози та методи захисту."
+goal: "Ознайомитися з методами ідентифікації та аутентифікації користувачів, протоколами аутентифікації та найбільш розповсюдженими загрозами інформаційній безпеці і методами захисту від них."
+plan:
+  - "Ідентифікація, аутентифікація та авторизація. Фактори аутентифікації"
+  - "Парольна аутентифікація та одноразові паролі"
+  - "Протоколи аутентифікації"
+  - "Найбільш розповсюджені загрози інформаційній безпеці та методи захисту"
+planSections:
+  - 2
+  - 2
+  - 1
+  - 2
+selfCheck:
+  - "Чим ідентифікація відрізняється від аутентифікації та авторизації?"
+  - "Які існують категорії факторів аутентифікації і що таке багатофакторна аутентифікація?"
+  - "Як безпечно зберігати паролі і навіщо для цього потрібні сіль і повільні функції?"
+  - "На чому ґрунтується генерація одноразового пароля TOTP?"
+  - "Чому протокол challenge-response і passkeys захищають від перехоплення та фішингу?"
+  - "Як виникає SQL-ін'єкція і як від неї захиститися?"
 ---
 
 ## Три кити контролю доступу
@@ -180,13 +198,15 @@ std::string hashPasswordArgon2(const std::string& password) {
 }
 
 bool verifyArgon2(const std::string& password, const std::string& stored) {
-    return crypto_pwhash_str_verify(stored.c_str(), password.c_str(), password.size()) == 0;
+    return crypto_pwhash_str_verify(stored.c_str(), password.c_str(),
+                                    password.size()) == 0;
 }
 
 // ===== PBKDF2 засобами OpenSSL, якщо libsodium недоступна =====
-std::vector<unsigned char> hashPasswordPbkdf2(const std::string& password,
-                                              const std::vector<unsigned char>& salt,
-                                              int iterations = 600000) {
+std::vector<unsigned char> hashPasswordPbkdf2(
+    const std::string& password,
+    const std::vector<unsigned char>& salt,
+    int iterations = 600000) {
     std::vector<unsigned char> key(32);
 
     PKCS5_PBKDF2_HMAC(password.c_str(), static_cast<int>(password.size()),
@@ -247,9 +267,11 @@ std::vector<unsigned char> hmacSha256(const std::vector<unsigned char>& key,
                                       const std::vector<unsigned char>& message);
 
 // TOTP за RFC 6238: код залежить від номера 30-секундного інтервалу.
-// Тут використано HMAC-SHA256 з ЛР7/ЛР10. Google Authenticator завжди
+// Тут використано HMAC-SHA256 з лабораторних робіт про SHA й аутентифікацію.
+// Google Authenticator завжди
 // рахує HMAC-SHA1, тому для звірки потрібен автентифікатор із SHA256
-std::string generateTotp(const std::vector<unsigned char>& secret, int interval = 30) {
+std::string generateTotp(const std::vector<unsigned char>& secret,
+                         int interval = 30) {
     uint64_t counter = static_cast<uint64_t>(std::time(nullptr)) / interval;
 
     std::vector<unsigned char> message(8);
@@ -284,7 +306,7 @@ std::string generateTotp(const std::vector<unsigned char>& secret, int interval 
 │                                                                     │
 │   Клієнт                                    Сервер                  │
 │     │                                         │                     │
-│     │  "Хочу увійти як Alice"                │                      │
+│     │  "Хочу увійти як Alice"                 │                     │
 │     │ ────────────────────────────────────────►                     │
 │     │                                         │                     │
 │     │  Challenge: R (випадкове число)         │                     │
@@ -405,7 +427,8 @@ bool loginVulnerable(const std::string& username, const std::string& password) {
 
 // БЕЗПЕЧНИЙ КОД: структура запиту стала, дані передаються параметрами.
 // За логіном дістаємо збережений хеш, а пароль перевіряємо Argon2id
-bool loginSafe(sqlite3* db, const std::string& username, const std::string& password) {
+bool loginSafe(sqlite3* db, const std::string& username,
+               const std::string& password) {
     const char* query = "SELECT password_hash FROM users WHERE username = ?";
 
     sqlite3_stmt* stmt = nullptr;
@@ -414,8 +437,9 @@ bool loginSafe(sqlite3* db, const std::string& username, const std::string& pass
 
     bool ok = false;
     if (sqlite3_step(stmt) == SQLITE_ROW) {
-        const char* stored = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        ok = verifyArgon2(password, stored);     // див. розділ про зберігання паролів
+        const char* stored =
+            reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        ok = verifyArgon2(password, stored);  // див. розділ про зберігання паролів
     }
     sqlite3_finalize(stmt);
     return ok;
@@ -538,6 +562,17 @@ bool loginSafe(sqlite3* db, const std::string& username, const std::string& pass
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
+
+## Завдання для самостійної роботи
+
+Виконайте завдання і запишіть отримані результати та висновки.
+
+1. Складіть таблицю для п'яти онлайн-сервісів, якими ви користуєтеся: які фактори аутентифікації в них застосовуються, чи можна ввімкнути багатофакторну аутентифікацію і який другий фактор пропонується.
+2. Обчисліть кількість можливих паролів довжиною 8 символів із малих латинських літер і довжиною 12 символів із 94 друкованих символів ASCII, а також час повного перебору кожного варіанта за швидкості 10¹⁰ спроб за секунду. Зробіть висновок щодо вимог до пароля.
+3. У Linux або WSL виконайте команду `openssl passwd -6 -salt abc12345 MyPassword`, потім повторіть її з іншою сіллю і з тим самим паролем. Порівняйте результати й поясніть, як сіль захищає від райдужних таблиць.
+4. Напишіть невелику програму мовою C++, яка за спільним секретом і поточним часом обчислює номер 30-секундного інтервалу для TOTP, і поясніть, чому сервер і застосунок-автентифікатор отримують однаковий код без обміну даними.
+5. Намалюйте діаграму обміну повідомленнями в протоколі challenge-response між клієнтом і сервером і позначте, які дані може перехопити зловмисник та чому вони не дозволяють йому увійти повторно.
+6. Складіть таблицю для п'яти загроз із переліку OWASP Top 10: суть загрози, приклад її реалізації та метод захисту.
 
 ## Практичні завдання
 
@@ -763,7 +798,8 @@ int main() {
 
 2. Зберіть і запустіть:
 ```bash
-# sha256.cpp — з ЛР7, hmac_sha256.cpp — HMAC-SHA256 з ЛР10
+# sha256.cpp — з лабораторної роботи про SHA,
+# hmac_sha256.cpp — HMAC-SHA256 з лабораторної роботи про аутентифікацію
 g++ -std=c++17 my_totp.cpp sha256.cpp hmac_sha256.cpp -o my_totp
 ./my_totp
 ```

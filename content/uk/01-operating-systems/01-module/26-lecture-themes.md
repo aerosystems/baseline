@@ -3,6 +3,22 @@ title: "Теми робочого стола. Шрифти. Друк"
 type: lecture
 order: 26
 preview: "Теми GTK і Qt, значки й курсори, як Linux обирає й малює шрифти, fontconfig, система друку CUPS і друк без драйверів."
+goal: "Ознайомитися з принципами оформлення робочого столу Linux темами GTK і Qt, механізмами вибору та відображення шрифтів і роботою системи друку CUPS."
+plan:
+  - "Теми оформлення робочого столу"
+  - "Шрифти в ОС Linux"
+  - "Система друку CUPS"
+planSections:
+  - 2
+  - 1
+  - 1
+selfCheck:
+  - "Чому програми на GTK і Qt можуть виглядати по-різному в одному середовищі і як узгодити їхнє оформлення?"
+  - "Як побудовані теми значків і курсорів за специфікацією freedesktop.org і як працює темний режим?"
+  - "Яку роль виконує бібліотека fontconfig і як вона підбирає шрифт, якого немає в системі?"
+  - "У яких каталогах розміщуються шрифти в Linux і чим відрізняються згладжування та хінтинг?"
+  - "З яких ланок складається процес друку в CUPS і яке призначення кожної з них?"
+  - "Що таке друк без драйверів і які засоби використовують для діагностики проблем друку?"
 ---
 
 ## Hook / Захоплюючий вступ
@@ -91,7 +107,8 @@ gsettings set org.gnome.desktop.interface cursor-size 32
 ### Темний режим
 
 ```bash
-gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'   # 'default' — світлий
+# 'prefer-dark' — темний, 'default' — світлий
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 GTK_THEME=Adwaita:dark gimp          # темний варіант для однієї програми GTK3
 ```
 
@@ -106,11 +123,11 @@ GTK_THEME=Adwaita:dark gimp          # темний варіант для одн
 │                        ВІД ЛІТЕРИ ДО ПІКСЕЛІВ                       │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                     │
-│  Програма просить: «шрифт sans-serif, 11 пт, текст: Привіт 👋»      │
+│  Програма просить: «шрифт sans-serif 11 пт, текст: Привіт + емодзі» │
 │        │                                                            │
 │        ▼                                                            │
 │  fontconfig   підбирає файл шрифту: sans-serif → Noto Sans;         │
-│        │      для символу 👋 якого в Noto Sans немає, — запасний    │
+│        │      для емодзі, якого в Noto Sans немає, — запасний       │
 │        │      шрифт Noto Color Emoji                                │
 │        ▼                                                            │
 │  HarfBuzz     формує текст (shaping): з літер складає гліфи,        │
@@ -141,6 +158,8 @@ fc-match -s monospace | head -5          # увесь ланцюжок запа�
 
 ### Розташування та встановлення
 
+Таблиця 1 — Каталоги розміщення шрифтів
+
 | Каталог | Для кого |
 |---------|----------|
 | `/usr/share/fonts/` | шрифти з пакетів, для всіх |
@@ -156,11 +175,11 @@ fc-list | grep -i inter               # перевірити
 # З пакетів
 sudo apt install fonts-noto-core fonts-noto-color-emoji   # Noto й кольорові емодзі
 sudo apt install fonts-jetbrains-mono fonts-firacode fonts-cascadia-code
-sudo apt install fonts-liberation                         # заміна Arial, Times, Courier
-sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft: завантажує їх із мережі
+sudo apt install fonts-liberation   # заміна Arial, Times, Courier
+sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft (з мережі)
 ```
 
-Таблиця 1 — Популярні шрифти
+Таблиця 2 — Популярні шрифти
 
 | Шрифт | Тип | Примітка |
 |-------|-----|----------|
@@ -180,7 +199,7 @@ sudo apt install ttf-mscorefonts-installer   # шрифти Microsoft: зава�
 S=org.gnome.desktop.interface
 gsettings set $S font-name 'Noto Sans 11'
 gsettings set $S monospace-font-name 'JetBrains Mono 11'
-gsettings set $S font-antialiasing 'grayscale'   # none, grayscale, rgba (субпіксельне)
+gsettings set $S font-antialiasing 'grayscale'   # none, grayscale, rgba (субпікс.)
 gsettings set $S font-hinting 'slight'           # none, slight, medium, full
 ```
 
@@ -256,9 +275,10 @@ FC_DEBUG=1024 fc-match sans-serif 2>&1 | head   # які файли конфіг
 ### Налаштування
 
 ```bash
-sudo apt install cups                  # зазвичай уже встановлено на робочих станціях
+sudo apt install cups                  # зазвичай уже встановлено
 systemctl status cups
-sudo usermod -aG lpadmin $USER         # право адмініструвати принтери (після повторного входу)
+# право адмініструвати принтери (діє після повторного входу)
+sudo usermod -aG lpadmin $USER
 xdg-open http://localhost:631          # вебінтерфейс: Administration → Add Printer
 
 lpinfo -v                              # які пристрої бачить CUPS (USB, мережа)
@@ -289,12 +309,22 @@ sudo cupsdisable Office                # зупинити чергу; cupsenable
 
 ```bash
 sudo tail -f /var/log/cups/error_log   # журнал помилок
-sudo cupsctl --debug-logging           # докладний журнал; --no-debug-logging — вимкнути
+sudo cupsctl --debug-logging           # докладний журнал (--no-debug-logging)
 lpstat -t                              # повний стан: служба, черги, завдання
 echo "Пробний друк" | lp -d Office     # найпростіше пробне завдання
 ```
 
 Сервер друку — мережева служба, і до неї варто ставитися відповідально. У вересні 2024 року в службі автопошуку принтерів `cups-browsed` знайшли ланцюжок вразливостей: зловмисник із мережі міг «підкинути» фальшивий принтер, який виконував команду під час друку. Якщо автопошук мережевих принтерів не потрібен, службу вимикають: `sudo systemctl disable --now cups-browsed`.
+
+## Завдання для самостійної роботи
+
+Виконайте завдання, які поглиблюють розуміння оформлення робочого столу, роботи зі шрифтами та друку в Linux.
+
+1. Відкрийте одну програму на GTK і одну на Qt, порівняйте вигляд кнопок, меню й діалогів у світлому та темному режимах і опишіть відмінності, а також спосіб їх усунення у вашому середовищі.
+2. Встановіть тему значків або курсорів у каталог `~/.local/share/icons/`, застосуйте її через налаштування або `gsettings set` і перегляньте файл `index.theme`, щоб визначити, від якої теми вона успадковує відсутні значки.
+3. Встановіть шрифт для програмування (наприклад, JetBrains Mono) у `~/.local/share/fonts/`, оновіть кеш командою `fc-cache -f` і переконайтеся командою `fc-list | grep -i jetbrains`, що система його бачить; налаштуйте його в терміналі.
+4. Порівняйте в таблиці каталоги шрифтів Linux і Windows (`C:\Windows\Fonts`, встановлення для одного користувача) та способи встановлення шрифтів у двох системах.
+5. Намалюйте схему проходження завдання друку в CUPS від застосунку до принтера, позначивши протокол IPP, чергу, фільтри та бекенд, і відкрийте вебінтерфейс CUPS за адресою `http://localhost:631`, щоб знайти на ньому список черг і журнал завдань.
 
 ## Практичне завдання
 
