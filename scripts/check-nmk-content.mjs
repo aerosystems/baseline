@@ -10,11 +10,16 @@
  *   plan:        2–5 items of the lecture plan, formal wording
  *   planSections: per plan item, how many consecutive main `##` sections it
  *                covers; the numbers add up to the main sections
- *   selfCheck:   3–6 open questions for self-control, each ending with «?»
+ *   selfCheck1, selfCheck2, selfCheck3: the questions for self-control by
+ *                level, two each, each ending with «?» — середній
+ *                (репродуктивний), достатній (конструктивно-варіативний),
+ *                високий (творчий) рівень, as in the labs
  * Body:
- *   ## Завдання для самостійної роботи — a numbered list of 3–6 tasks; it is
- *   what the self-study package prints for a topic that this group hears as a
- *   lecture
+ *   ## Завдання для самостійної роботи — an optional lead paragraph, then
+ *   `### Середній рівень (репродуктивний)` with 2 numbered tasks,
+ *   `### Достатній рівень (конструктивно-варіативний)` with 2 and
+ *   `### Високий рівень (творчий)` with 1; it is what the self-study package
+ *   prints for a topic that this group hears as a lecture
  *
  * Main sections are the `##` sections of the body except the ones only the
  * site shows (the tail): Real World, Career Spotlight, resources, cheat sheet,
@@ -38,6 +43,24 @@ const ROOT_DIR = join(__dirname, '..');
 
 export const TAIL_HEADING = /^(🏢|💼|🔗|📋|🎯|🔧|Real World|Career Spotlight|Корисні ресурси|Cheat Sheet|Міні-проект|Тест для самоперевірки|Підсумок|Практичне завдання|Завдання для самостійної роботи|(Практичні завдання|Що потрібно опанувати|Контрольні запитання|Критерії оцінювання|Рекомендовані джерела)\s*$)/;
 export const TASKS_HEADING = 'Завдання для самостійної роботи';
+
+/** The levels of questions and tasks, as the labs name them */
+export const LEVELS = [
+  'Середній рівень (репродуктивний)',
+  'Достатній рівень (конструктивно-варіативний)',
+  'Високий рівень (творчий)'
+];
+const TASKS_PER_LEVEL = [2, 2, 1];
+
+/** The `###` level parts of the tasks section: { level, items, text } */
+export function taskLevels(text) {
+  const parts = text.split(/^### (.+?)\s*$/m);
+  const result = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    result.push({ level: parts[i], text: parts[i + 1].trim(), items: parts[i + 1].split('\n').filter(l => /^\d+\.\s+\S/.test(l)).length });
+  }
+  return result;
+}
 
 /** The `##` sections of a body: [{ heading, text }], code fences respected */
 export function sections(body) {
@@ -104,11 +127,15 @@ export function checkLesson(path) {
     problems.push(`planSections add up to ${planSections.reduce((a, b) => a + b, 0)}, main sections: ${main.length}`);
   }
 
-  const selfCheck = list('selfCheck');
-  if (!selfCheck || selfCheck.length < 3 || selfCheck.length > 6) problems.push(`selfCheck: needs 3–6 questions, has ${selfCheck?.length ?? 0}`);
-  else if (selfCheck.some(q => !q.trim().endsWith('?'))) problems.push('selfCheck: every question ends with «?»');
+  LEVELS.forEach((level, i) => {
+    const key = `selfCheck${i + 1}`;
+    const questions = list(key);
+    if (!questions || questions.length !== 2) problems.push(`${key} (${level}): needs 2 questions, has ${questions?.length ?? 0}`);
+    else if (questions.some(q => !q.trim().endsWith('?'))) problems.push(`${key}: every question ends with «?»`);
+  });
+  if (data.selfCheck !== undefined) problems.push('selfCheck: replaced by selfCheck1–3 (by level)');
 
-  for (const key of ['goal', 'plan', 'selfCheck']) {
+  for (const key of ['goal', 'plan', 'selfCheck1', 'selfCheck2', 'selfCheck3']) {
     const values = [].concat(data[key] ?? []);
     if (values.some(v => /"/.test(v))) problems.push(`${key}: use «…» quotes, not "…" (the frontmatter parsers do not unescape)`);
   }
@@ -116,8 +143,12 @@ export function checkLesson(path) {
   const tasks = sections(body).find(s => s.heading.trim() === TASKS_HEADING);
   if (!tasks) problems.push(`no «## ${TASKS_HEADING}» section`);
   else {
-    const items = tasks.text.split('\n').filter(l => /^\d+\.\s+\S/.test(l));
-    if (items.length < 3 || items.length > 6) problems.push(`«${TASKS_HEADING}»: needs 3–6 numbered tasks, has ${items.length}`);
+    const levels = taskLevels(tasks.text);
+    const found = levels.map(l => l.level);
+    if (found.join('|') !== LEVELS.join('|')) problems.push(`«${TASKS_HEADING}»: needs ### ${LEVELS.join(', ### ')} in this order, has ${found.join(', ') || 'none'}`);
+    else levels.forEach((l, i) => {
+      if (l.items !== TASKS_PER_LEVEL[i]) problems.push(`«${TASKS_HEADING}», ${l.level}: needs ${TASKS_PER_LEVEL[i]} numbered tasks, has ${l.items}`);
+    });
   }
 
   for (const section of main) problems.push(...markupProblems(section));
