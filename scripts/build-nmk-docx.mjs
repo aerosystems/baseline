@@ -184,7 +184,8 @@ function tasksOf(body) {
   const section = sections(body).find(s => s.heading.trim() === TASKS_HEADING);
   const text = section.text;
   const lead = text.slice(0, text.search(/^### /m)).trim();
-  return [lead && withoutEmoji(lead), ...taskLevels(text).flatMap(level => [levelLine(level.level), withoutEmoji(level.text)])]
+  // the lead keeps with the first level: never alone at the foot of a page
+  return [lead && raw(paragraph(richRuns(apostrophes(withoutEmoji(lead).replace(/`([^`]*)`/g, '$1'))), { align: 'both', firstLine: 709, keepNext: true })), ...taskLevels(text).flatMap(level => [levelLine(level.level), withoutEmoji(level.text)])]
     .filter(Boolean).join('\n\n');
 }
 
