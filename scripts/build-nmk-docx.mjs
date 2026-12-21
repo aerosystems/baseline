@@ -39,7 +39,7 @@ import {
   paragraph, printedTitle, proseScripts, richRuns, unbrokenRanges,
   raw, reversePage, titlePage
 } from './lib/package.mjs';
-import { TASKS_HEADING, checkLesson, mainSections, sections } from './check-nmk-content.mjs';
+import { LEVELS, TASKS_HEADING, checkLesson, mainSections, sections, taskLevels } from './check-nmk-content.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, '..');
@@ -175,11 +175,22 @@ function lessonBody(lesson, data, body, unit) {
   return forPrint(withoutEmoji(numberCaptions(sitePaths(parts.join('\n\n')), unit)));
 }
 
-/** The self-study tasks of a lesson, without their heading */
+/** The level of a list as its own line: «Середній рівень (репродуктивний)» */
+const levelLine = text => raw(paragraph([[text, { bold: true, italic: true }]],
+  { align: 'left', indent: LAYOUT.list.left - LAYOUT.list.hanging, keepNext: true }));
+
+/** The self-study tasks of a lesson by level, without their heading */
 function tasksOf(body) {
   const section = sections(body).find(s => s.heading.trim() === TASKS_HEADING);
-  return withoutEmoji(section.text.trim());
+  const text = section.text;
+  const lead = text.slice(0, text.search(/^### /m)).trim();
+  // the lead keeps with the first level: never alone at the foot of a page
+  return [lead && raw(paragraph(richRuns(apostrophes(withoutEmoji(lead).replace(/`([^`]*)`/g, '$1'))), { align: 'both', firstLine: 709, keepNext: true })), ...taskLevels(text).flatMap(level => [levelLine(level.level), withoutEmoji(level.text)])]
+    .filter(Boolean).join('\n\n');
 }
+
+/** The questions for self-control by level */
+const selfCheck = data => LEVELS.flatMap((level, i) => [levelLine(level), questions(data[`selfCheck${i + 1}`])]).join('\n\n');
 
 /**
  * A label line of a unit («• Мета: …», «• План проведення лекції:») as its own
@@ -229,7 +240,7 @@ function lectureUnit(number, topic, lesson) {
     questions(data.plan),
     lessonBody(lesson, data, body, number),
     labelLine([['• ', {}], ['Питання для самоконтролю:', { bold: true, underline: true }]]),
-    questions(data.selfCheck),
+    selfCheck(data),
     ...sourceLine(topic, 'Джерела:', { bold: true, underline: true })
   ].join('\n\n');
 }
@@ -249,7 +260,7 @@ function srsUnit(number, topic, lesson, lecture) {
     labelLine([['• ', {}], ['Завдання для самостійної роботи:', { bold: true, underline: true }]]),
     tasksOf(body),
     labelLine([['• ', {}], ['Перелік питань для самоконтролю:', { bold: true, underline: true }]]),
-    questions(data.selfCheck),
+    selfCheck(data),
     ...sourceLine(topic, 'Джерело інформації:', { bold: true, italic: true, underline: true })
   ];
 
